@@ -22,13 +22,13 @@ public class Plugin : BasePlugin
     {
         Logger = Log;
 
-        ModManager.Iniciar(Config);
+        GerenciadorPrestigio.Iniciar(Config);
 
-        ClassInjector.RegisterTypeInIl2Cpp<MenuBehaviour>();
-        var go = new GameObject("MenuModsUI");
+        ClassInjector.RegisterTypeInIl2Cpp<PrestigioMenuUI>();
+        var go = new GameObject("PrestigioMenuUI");
         UnityEngine.Object.DontDestroyOnLoad(go);
         go.hideFlags = HideFlags.HideAndDontSave;
-        go.AddComponent<MenuBehaviour>();
+        go.AddComponent<PrestigioMenuUI>();
 
         Log.LogInfo("Prestigio Host Mod carregado!");
     }
