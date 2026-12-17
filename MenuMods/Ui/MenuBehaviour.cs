@@ -7,9 +7,9 @@ namespace MenuMods.Ui;
 /// <summary>
 /// Desenha o botão "Mods" e a lista de mods. Só aparece para o HOST, dentro do lobby.
 /// </summary>
-public class MenuBehaviour : MonoBehaviour
+public class PrestigioMenuUI : MonoBehaviour
 {
-    public MenuBehaviour(IntPtr ptr) : base(ptr) { }
+    public PrestigioMenuUI(IntPtr ptr) : base(ptr) { }
 
     private bool _aberto;
     private bool _estavaNoLobby;
@@ -25,7 +25,7 @@ public class MenuBehaviour : MonoBehaviour
     public void Update()
     {
         bool lobby = NoLobby();
-        if (lobby && !_estavaNoLobby) ModManager.AplicarTodos();   // novo lobby: reaplica as escolhas
+        if (lobby && !_estavaNoLobby) GerenciadorPrestigio.AplicarTodos();   // novo lobby: reaplica as escolhas
         if (!lobby) _aberto = false;
         _estavaNoLobby = lobby;
     }
@@ -49,20 +49,20 @@ public class MenuBehaviour : MonoBehaviour
 
         if (!_aberto) return;
 
-        int n = ModManager.Mods.Count;
+        int n = GerenciadorPrestigio.Mods.Count;
         var painel = new Rect(20f, 72f, 480f, 70f + n * 78f);
         GUI.Box(painel, "Prestigio Host Mod (só o host vê)");
 
         GUILayout.BeginArea(new Rect(painel.x + 14f, painel.y + 38f, painel.width - 28f, painel.height - 46f));
 
-        foreach (var mod in ModManager.Mods)
+        foreach (var mod in GerenciadorPrestigio.Mods)
         {
             bool disponivel = mod.Disponivel;
             GUI.enabled = disponivel;
 
-            bool atual = ModManager.EstaLigado(mod);
+            bool atual = GerenciadorPrestigio.EstaLigado(mod);
             bool novo = GUILayout.Toggle(atual, "  " + mod.Nome);
-            if (novo != atual) ModManager.Mudar(mod, novo);
+            if (novo != atual) GerenciadorPrestigio.Mudar(mod, novo);
 
             string linha = mod.Descricao + "  (por " + mod.Autor + ")";
             if (!disponivel) linha = "DLL deste mod não foi encontrada na pasta plugins.";
