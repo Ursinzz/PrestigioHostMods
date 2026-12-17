@@ -3,7 +3,7 @@ using BepInEx.Configuration;
 
 namespace MenuMods.Core;
 
-internal static class ModManager
+internal static class GerenciadorPrestigio
 {
     public static readonly List<IMod> Mods = new();
     private static readonly Dictionary<string, ConfigEntry<bool>> _config = new();
