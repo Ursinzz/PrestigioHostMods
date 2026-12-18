@@ -5,21 +5,28 @@ using UnityEngine;
 
 namespace MenuMods.Core;
 
-/// <summary>Opção simples de liga/desliga (não mexe em DLL de ninguém).</summary>
-public class OpcaoSimples : IMod
+/// <summary>
+/// Mod único: o primeiro a votar é avisado no chat, morre (se o jogo deixar) e é expulso da sala.
+/// Usa o "motor" do Chavinho (detecta o primeiro voto) e liga/desliga tudo junto.
+/// </summary>
+public class ModPrimeiroAVotar : IMod
 {
-    public string Id { get; }
-    public string Nome { get; }
-    public string Descricao { get; }
-    public string Autor { get; }
-    public bool Disponivel => true;
+    private readonly ReflectionToggleMod _motor = new ReflectionToggleMod(
+        id: "motor-chavinho", nome: "motor", descricao: "", autor: "Chavinho",
+        assembly: "PrimeiroAVotarMorre", tipo: "PrimeiroAVotarMorre.Plugin", membro: "Ativado");
 
-    public OpcaoSimples(string id, string nome, string descricao, string autor)
+    public string Id => "primeiro-a-votar";
+    public string Nome => "Primeiro a Votar Morre";
+    public string Descricao => "O primeiro a votar na reunião é avisado no chat, morre e é expulso da sala depois de 2 segundos.";
+    public string Autor => "Ursinzz (base do Chavinho)";
+    public string Icone => "doe";
+    public bool Disponivel => _motor.Disponivel;
+
+    public void Definir(bool ligado)
     {
-        Id = id; Nome = nome; Descricao = descricao; Autor = autor;
+        _motor.Definir(ligado);
+        AcaoExpulsar.Ativa = ligado;
     }
-
-    public void Definir(bool ligado) => AcaoExpulsar.Ativa = ligado;
 }
 
 internal static class AcaoExpulsar

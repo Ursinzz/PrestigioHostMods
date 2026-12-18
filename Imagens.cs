@@ -1,21 +1,36 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Reflection;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
 namespace MenuMods.Ui;
 
-/// <summary>Carrega as imagens que ficam embutidas dentro da DLL.</summary>
+/// <summary>
+/// Carrega as imagens embutidas na DLL. Elas ficam salvas já como pixels (RGBA) comprimidos,
+/// então não dependem de nenhum módulo de leitura de PNG do Unity.
+/// </summary>
 internal static class Imagens
 {
     public static Texture2D Logo;
     public static Texture2D Social;
+    public static Texture2D BotaoMods;
+    public static Texture2D IconeDoe;
+
+    public static Texture2D Icone(string nome)
+    {
+        if (nome == "doe") return IconeDoe;
+        return null;
+    }
 
     public static void Carregar()
     {
-        Logo = Ler("phm_logo.png");
-        Social = Ler("social_logo.png");
+        Logo = Ler("phm_logo.phmimg");
+        Social = Ler("social_logo.phmimg");
+        BotaoMods = Ler("mods_button.phmimg");
+        IconeDoe = Ler("icone_doe.phmimg");
+        Plugin.Logger.LogInfo("Imagens carregadas: logo=" + (Logo != null) + ", social=" + (Social != null) + ", botaoMods=" + (BotaoMods != null));
     }
 
     private static Texture2D Ler(string nome)
@@ -34,18 +49,23 @@ internal static class Imagens
                 return null;
             }
 
-            using var fluxo = asm.GetManifestResourceStream(recurso);
-            using var memoria = new MemoryStream();
-            fluxo.CopyTo(memoria);
-
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            bool ok = ImageConversion.LoadImage(tex, new Il2CppStructArray<byte>(memoria.ToArray()));
-            if (!ok)
+            byte[] dados;
+            using (var fluxo = asm.GetManifestResourceStream(recurso))
+            using (var gz = new GZipStream(fluxo, CompressionMode.Decompress))
+            using (var memoria = new MemoryStream())
             {
-                Plugin.Logger.LogWarning("Não consegui ler a imagem: " + nome);
-                return null;
+                gz.CopyTo(memoria);
+                dados = memoria.ToArray();
             }
 
+            int largura = BitConverter.ToInt32(dados, 0);
+            int altura = BitConverter.ToInt32(dados, 4);
+            var pixels = new byte[dados.Length - 8];
+            Buffer.BlockCopy(dados, 8, pixels, 0, pixels.Length);
+
+            var tex = new Texture2D(largura, altura, TextureFormat.RGBA32, false);
+            tex.LoadRawTextureData(new Il2CppStructArray<byte>(pixels));
+            tex.Apply(false, false);
             tex.filterMode = FilterMode.Bilinear;
             tex.hideFlags = HideFlags.HideAndDontSave;   // não some ao trocar de tela
             UnityEngine.Object.DontDestroyOnLoad(tex);
@@ -53,7 +73,7 @@ internal static class Imagens
         }
         catch (Exception e)
         {
-            Plugin.Logger.LogError("Erro ao carregar imagem " + nome + ": " + e.Message);
+            Plugin.Logger.LogError("Erro ao carregar imagem " + nome + ": " + e.GetType().Name + ": " + e.Message);
             return null;
         }
     }

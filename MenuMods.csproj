@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets\*.png" />
+    <EmbeddedResource Include="Assets\*.phmimg" />
   </ItemGroup>
 
 </Project>

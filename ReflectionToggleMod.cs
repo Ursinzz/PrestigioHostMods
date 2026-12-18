@@ -16,6 +16,7 @@ public class ReflectionToggleMod : IMod
     public string Nome { get; }
     public string Descricao { get; }
     public string Autor { get; }
+    public string Icone => null;
 
     private readonly string _assembly;
     private readonly string _tipo;

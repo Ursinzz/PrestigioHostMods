@@ -12,23 +12,10 @@ internal static class GerenciadorPrestigio
     {
         // ============================================================
         //  LISTA DE MODS DO PACOTE  (para adicionar um mod novo, copie
-        //  um bloco "Registrar(...)" e ajuste os textos)
+        //  uma linha "Registrar(...)")
         // ============================================================
 
-        Registrar(config, new ReflectionToggleMod(
-            id: "primeiro-a-votar-morre",
-            nome: "Primeiro a Votar Morre",
-            descricao: "Na reunião, o primeiro jogador a votar morre.",
-            autor: "Chavinho",
-            assembly: "PrimeiroAVotarMorre",
-            tipo: "PrimeiroAVotarMorre.Plugin",
-            membro: "Ativado"));
-
-        Registrar(config, new OpcaoSimples(
-            id: "primeiro-votar-expulsar",
-            nome: "- Expulsar quem votar primeiro",
-            descricao: "Avisa no chat, tenta matar e expulsa a pessoa da sala depois de 2 segundos.",
-            autor: "Prestigio"));
+        Registrar(config, new ModPrimeiroAVotar());
     }
 
     private static void Registrar(ConfigFile config, IMod mod)
