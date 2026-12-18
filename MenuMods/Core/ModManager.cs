@@ -23,6 +23,12 @@ internal static class GerenciadorPrestigio
             assembly: "PrimeiroAVotarMorre",
             tipo: "PrimeiroAVotarMorre.Plugin",
             membro: "Ativado"));
+
+        Registrar(config, new OpcaoSimples(
+            id: "primeiro-votar-expulsar",
+            nome: "- Expulsar quem votar primeiro",
+            descricao: "Avisa no chat, tenta matar e expulsa a pessoa da sala depois de 2 segundos.",
+            autor: "Prestigio"));
     }
 
     private static void Registrar(ConfigFile config, IMod mod)

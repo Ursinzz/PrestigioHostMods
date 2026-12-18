@@ -1,5 +1,6 @@
 using BepInEx;
 using BepInEx.Logging;
+using HarmonyLib;
 using BepInEx.Unity.IL2CPP;
 using Il2CppInterop.Runtime.Injection;
 using MenuMods.Core;
@@ -14,7 +15,7 @@ namespace MenuMods;
 public class Plugin : BasePlugin
 {
     public const string Id = "prestigio.hostmod";
-    public const string Versao = "1.0.0";
+    public const string Versao = "1.1.0";
 
     internal static ManualLogSource Logger;
 
@@ -23,13 +24,14 @@ public class Plugin : BasePlugin
         Logger = Log;
 
         GerenciadorPrestigio.Iniciar(Config);
+        AcaoExpulsar.Aplicar(new Harmony(Id));
 
         ClassInjector.RegisterTypeInIl2Cpp<PrestigioMenuUI>();
-        var go = new GameObject("PrestigioMenuUI");
+        var go = new GameObject("MenuModsUI");
         UnityEngine.Object.DontDestroyOnLoad(go);
         go.hideFlags = HideFlags.HideAndDontSave;
         go.AddComponent<PrestigioMenuUI>();
 
-        Log.LogInfo("Prestigio Host Mod carregado!");
+        Log.LogInfo("Prestigio Host Mod v" + Versao + " carregado!");
     }
 }
