@@ -22,8 +22,9 @@ jobs:
           mkdir -p pacote/BepInEx/plugins/PrestigioHostMod/Mods
           cp MenuMods/bin/Release/net6.0/PrestigioHostMod.dll pacote/BepInEx/plugins/PrestigioHostMod/
           cp MODS_DOS_AMIGOS/*.dll pacote/BepInEx/plugins/PrestigioHostMod/Mods/ || true
+          cp INSTALADOR/* pacote/ || true
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PrestigioHostMod
+          name: PrestigioHostMods
           path: pacote
