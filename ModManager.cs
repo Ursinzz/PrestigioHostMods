@@ -16,6 +16,16 @@ internal static class GerenciadorPrestigio
         // ============================================================
 
         Registrar(config, new ModPrimeiroAVotar());
+
+        Registrar(config, new ToggleViaMetodoMod(
+            id: "tudo-meta",
+            nome: "Tudo Meta",
+            descricao: "O host ganha o poder Meta (virar outro jogador) em qualquer cargo: engenheiro, detetive, tripulante...",
+            autor: "Chavinho",
+            icone: "meta",
+            assembly: "TudoMeta",
+            tipo: "MetaVibora.TudoMeta",
+            metodo: "Toggle"));
     }
 
     private static void Registrar(ConfigFile config, IMod mod)
