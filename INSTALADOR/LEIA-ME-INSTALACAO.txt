@@ -1,0 +1,11 @@
+PrestigioHostMods - como instalar
+
+1) Extraia este zip (botao direito > Extrair tudo).
+2) De dois cliques em INSTALAR.bat.
+   Se o Windows avisar "protegeu seu computador", clique em "Mais informacoes" > "Executar assim mesmo".
+3) O instalador acha o Among Us sozinho (ou pede para voce escolher a pasta),
+   guarda as versoes antigas num backup e instala a nova.
+4) Abra o jogo, crie uma sala como host e use o botao MODS.
+
+Requisito: o BepInEx precisa estar instalado no Among Us (pasta BepInEx ao lado do Among Us.exe).
+Se nao estiver, o instalador avisa e nao altera nada.
