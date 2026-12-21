@@ -14,15 +14,29 @@ jobs:
         with:
           dotnet-version: 6.0.x
 
+      - name: Achar o projeto
+        run: |
+          CSPROJ=$(find . -name MenuMods.csproj -not -path "*/obj/*" | head -n 1)
+          if [ -z "$CSPROJ" ]; then
+            echo "ERRO: o arquivo MenuMods.csproj nao esta no repositorio. Veja o que existe aqui:"
+            find . -maxdepth 3 -not -path "./.git/*" -not -path "./.git" | sort | head -60
+            exit 1
+          fi
+          echo "Projeto encontrado em: $CSPROJ"
+          echo "CSPROJ=$CSPROJ" >> "$GITHUB_ENV"
+
       - name: Compilar
-        run: dotnet build MenuMods/MenuMods.csproj -c Release
+        run: dotnet build "$CSPROJ" -c Release
 
       - name: Montar o pacote
         run: |
+          DLL=$(find . -name PrestigioHostMod.dll -path "*bin/Release*" | head -n 1)
+          AMIGOS=$(find . -type d -name MODS_DOS_AMIGOS | head -n 1)
+          INST=$(find . -type d -name INSTALADOR | head -n 1)
           mkdir -p pacote/BepInEx/plugins/PrestigioHostMod/Mods
-          cp MenuMods/bin/Release/net6.0/PrestigioHostMod.dll pacote/BepInEx/plugins/PrestigioHostMod/
-          cp MODS_DOS_AMIGOS/*.dll pacote/BepInEx/plugins/PrestigioHostMod/Mods/ || true
-          cp INSTALADOR/* pacote/ || true
+          cp "$DLL" pacote/BepInEx/plugins/PrestigioHostMod/
+          if [ -n "$AMIGOS" ]; then cp "$AMIGOS"/*.dll pacote/BepInEx/plugins/PrestigioHostMod/Mods/ || true; fi
+          if [ -n "$INST" ]; then cp "$INST"/* pacote/ || true; fi
 
       - uses: actions/upload-artifact@v4
         with:
