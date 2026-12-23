@@ -1,0 +1,12 @@
+Prestigio Host Mods (Android)
+
+Este aplicativo e baseado no Fusion Core, da equipe All Of Us (https://github.com/All-Of-Us-Mods/FusionCore),
+distribuido sob a licenca GNU GPL v3 (texto completo em LICENSE-FusionCore-GPLv3.txt, dentro deste app).
+
+Mudancas feitas pelo Prestigio: nome, icone e o pacote de plugins "PrestigioHostMods" que e copiado
+para a pasta de plugins ao abrir o jogo.
+
+Codigo-fonte das nossas mudancas: https://github.com/Ursinzz/PrestigioHostMods (pasta Android)
+Codigo-fonte original usado como base: https://github.com/All-Of-Us-Mods/FusionCore (commit bf4c69d9d4724e4eff058664a5be0a1d9cfd4e61)
+
+Este projeto nao e afiliado a Innersloth. O Among Us nao vem neste app: ele abre o Among Us que voce instalou pela Play Store.
