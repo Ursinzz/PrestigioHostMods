@@ -423,7 +423,6 @@ internal static class PainelPrestigio
     {
         DesenharLogo(larguraTela, V(Posicoes.LogoMenuLargura, 480f), V(Posicoes.LogoMenuY, 60f), V(Posicoes.LogoMenuDeslocX, 110f));
         DesenharSocial(larguraTela, alturaTela, false);
-        DesenharBotaoConta();
     }
 
     private static void DesenharLobby(float larguraTela, float alturaTela)
@@ -432,7 +431,6 @@ internal static class PainelPrestigio
         catch (Exception e) { Erro("LogoLobby", e); }
 
         DesenharSocial(larguraTela, alturaTela, false);
-        DesenharBotaoConta();
 
         if (_souHost)
         {
@@ -444,25 +442,6 @@ internal static class PainelPrestigio
     private static void DesenharPartida(float larguraTela, float alturaTela)
     {
         DesenharSocial(larguraTela, alturaTela, true);
-    }
-
-    // ---------- botão Conta (abre o site oficial accounts.innersloth.com) ----------
-
-    private static void DesenharBotaoConta()
-    {
-        float x = V(Posicoes.ContaX, 24f);
-        float y = V(Posicoes.ContaY, 150f);
-        var r = new Rect(x, y, 150f, 48f);
-        try
-        {
-            bool clicou = BotaoTexto(r, "Minha conta");
-            if (clicou)
-            {
-                try { Application.OpenURL("https://accounts.innersloth.com/"); }
-                catch (Exception e) { Erro("AbrirConta", e); }
-            }
-        }
-        catch (Exception e) { Erro("BotaoConta", e); }
     }
 
     // ---------- botão Social + painel de perfis ----------
@@ -480,6 +459,25 @@ internal static class PainelPrestigio
             if (clicou) _perfilAberto = !_perfilAberto;
         }
         catch (Exception e) { Erro("BotaoSocial", e); }
+
+        // Botão quadrado cinza "Conectar Conta", logo abaixo do botão Social
+        try
+        {
+            float largura = V(Posicoes.ContaLargura, 150f);
+            float altura = V(Posicoes.ContaAltura, 44f);
+            float espaco = V(Posicoes.ContaEspaco, 10f);
+            float cx = x + (tam - largura) / 2f;
+            float cy = y + tam + espaco;
+            var rConta = new Rect(cx, cy, largura, altura);
+            Retangulo(rConta, CinzaTrilho, 10f);
+            EtiquetaClara(rConta, "Conectar Conta");
+            if (Clique(rConta))
+            {
+                try { Application.OpenURL("https://accounts.innersloth.com/"); }
+                catch (Exception e) { Erro("AbrirConta", e); }
+            }
+        }
+        catch (Exception e) { Erro("BotaoConta", e); }
 
         if (_perfilAberto)
         {
