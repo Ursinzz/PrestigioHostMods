@@ -68,6 +68,8 @@ internal static class PainelPrestigio
     private static int _bordaAtual = -1;
     private static bool _fundoOk = true;           // conseguimos trocar o fundo do estilo "box"
     private static bool _textoAvancadoOk = true;   // conseguimos mudar negrito/alinhamento
+    private static bool _plataformaLida;
+    private static bool _celular;
     private static int _modoImagem;                // 0 = fundo de estilo, 1 = DrawTexture, 2 = nenhum
 
     private static float V(ConfigEntry<float> e, float padrao) => e != null ? e.Value : padrao;
@@ -338,7 +340,7 @@ internal static class PainelPrestigio
         }
 
         // Escala para telas diferentes
-        float s = Mathf.Max(0.75f, Screen.height / 1080f);
+        float s = Mathf.Max(0.75f, Screen.height / 1080f) * EscalaDaPlataforma();
         GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(s, s, 1f));
         float larguraTela = Screen.width / s;
         float alturaTela = Screen.height / s;
@@ -364,6 +366,22 @@ internal static class PainelPrestigio
         catch (Exception e) { Erro("Contexto" + _contexto, e); }
     }
 
+    /// <summary>1.0 no PC; maior no celular (botões e textos ficam legíveis com o dedo).</summary>
+    private static float EscalaDaPlataforma()
+    {
+        if (!_plataformaLida)
+        {
+            _plataformaLida = true;
+            try
+            {
+                var p = Application.platform;
+                _celular = p == RuntimePlatform.Android || p == RuntimePlatform.IPhonePlayer;
+            }
+            catch (Exception e) { _celular = false; Erro("Plataforma", e); }
+        }
+        return _celular ? V(Posicoes.EscalaCelular, 1.5f) : 1f;
+    }
+
     private static string Est(string estado) => estado ?? "?";
 
     private static void DesenharSelo(float alturaTela)
@@ -372,7 +390,7 @@ internal static class PainelPrestigio
                      " | cena: " + _cena +
                      " | lobby: " + (_noLobby ? "sim" : "nao") +
                      " | host: " + (_souHost ? "sim" : "nao") +
-                     " | upd=" + _chamadasUpdate + " gui=" + _chamadasGui +
+                     " | " + (_celular ? "celular" : "pc") + " | upd=" + _chamadasUpdate + " gui=" + _chamadasGui +
                      " | imagens: logo=" + Est(Imagens.EstadoLogo) + " social=" + Est(Imagens.EstadoSocial) +
                      " mods=" + Est(Imagens.EstadoMods) + " icone=" + Est(Imagens.EstadoIcone) + " fundo=" + Est(Imagens.EstadoRedondo) +
                      " | desenho: img=" + (_modoImagem == 0 ? "estilo" : (_modoImagem == 1 ? "textura" : "NENHUM")) +
@@ -405,6 +423,7 @@ internal static class PainelPrestigio
     {
         DesenharLogo(larguraTela, V(Posicoes.LogoMenuLargura, 480f), V(Posicoes.LogoMenuY, 60f), V(Posicoes.LogoMenuDeslocX, 110f));
         DesenharSocial(larguraTela, alturaTela, false);
+        DesenharBotaoConta();
     }
 
     private static void DesenharLobby(float larguraTela, float alturaTela)
@@ -413,6 +432,7 @@ internal static class PainelPrestigio
         catch (Exception e) { Erro("LogoLobby", e); }
 
         DesenharSocial(larguraTela, alturaTela, false);
+        DesenharBotaoConta();
 
         if (_souHost)
         {
@@ -424,6 +444,25 @@ internal static class PainelPrestigio
     private static void DesenharPartida(float larguraTela, float alturaTela)
     {
         DesenharSocial(larguraTela, alturaTela, true);
+    }
+
+    // ---------- botão Conta (abre o site oficial accounts.innersloth.com) ----------
+
+    private static void DesenharBotaoConta()
+    {
+        float x = V(Posicoes.ContaX, 24f);
+        float y = V(Posicoes.ContaY, 150f);
+        var r = new Rect(x, y, 150f, 48f);
+        try
+        {
+            bool clicou = BotaoTexto(r, "Minha conta");
+            if (clicou)
+            {
+                try { Application.OpenURL("https://accounts.innersloth.com/"); }
+                catch (Exception e) { Erro("AbrirConta", e); }
+            }
+        }
+        catch (Exception e) { Erro("BotaoConta", e); }
     }
 
     // ---------- botão Social + painel de perfis ----------

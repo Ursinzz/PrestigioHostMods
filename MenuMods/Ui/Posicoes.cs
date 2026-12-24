@@ -21,6 +21,9 @@ internal static class Posicoes
     public static ConfigEntry<float> ModsX;
     public static ConfigEntry<float> ModsY;
     public static ConfigEntry<float> ModsLargura;
+    public static ConfigEntry<float> EscalaCelular;
+    public static ConfigEntry<float> ContaX;
+    public static ConfigEntry<float> ContaY;
     public static ConfigEntry<bool> MostrarSelo;
 
     public static void Iniciar(ConfigFile c)
@@ -39,6 +42,9 @@ internal static class Posicoes
         ModsX = c.Bind(sec, "Mods_X", 20f, "Distância da borda esquerda (botão Mods do host)");
         ModsY = c.Bind(sec, "Mods_Y", 14f, "Distância do topo (botão Mods do host)");
         ModsLargura = c.Bind(sec, "Mods_Largura", 190f, "Largura do botão Mods");
+        EscalaCelular = c.Bind(sec, "Escala_Celular", 1.5f, "Aumenta toda a interface quando o jogo roda em celular (1.0 = igual ao PC)");
+        ContaX = c.Bind(sec, "Conta_X", 24f, "Distância da borda esquerda (botão Conta)");
+        ContaY = c.Bind(sec, "Conta_Y", 150f, "Distância do topo (botão Conta)");
         MostrarSelo = c.Bind("Geral", "MostrarSelo", true, "Mostra um texto pequeno no canto da tela com a versão do mod (ajuda a achar problemas)");
     }
 }
