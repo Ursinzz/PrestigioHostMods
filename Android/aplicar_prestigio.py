@@ -40,9 +40,14 @@ for f in glob.glob(os.path.join(res, "values*", "strings.xml")):
         gravar(f, novo); n += 1
 if n == 0: sys.exit("ERRO: nao achei app_name nos strings.xml")
 
-# 3) icones
+# 3) icones do app
 for nome in ("ic_launcher_foreground.png", "ic_launcher_background.png", "app_icon.png"):
     shutil.copyfile(os.path.join(aqui, "icone", nome), os.path.join(res, "mipmap-mdpi", nome))
+
+# 3b) icones dos mods, usados na tela inicial
+os.makedirs(os.path.join(res, "drawable"), exist_ok=True)
+for nome in ("mod_primeiro_votar.png", "mod_tudo_meta.png"):
+    shutil.copyfile(os.path.join(aqui, "drawable", nome), os.path.join(res, "drawable", nome))
 
 # 4) copiar nossos plugins para a pasta plugins toda vez que o jogo abre
 boot = os.path.join(java, "BootstrapActivity.java")

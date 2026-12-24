@@ -14,4 +14,5 @@
     <string name="prestigio_rodape">Prestigio Host Mods não é afiliado à Innersloth.\nBaseado no Fusion Core (All Of Us), código aberto (GPL v3).</string>
     <string name="prestigio_status_ok">Among Us encontrado. Pronto para jogar com os mods do Prestigio.</string>
     <string name="prestigio_status_faltando">Você ainda não tem o Among Us instalado. Instale pela Play Store primeiro.</string>
+    <string name="prestigio_permissao_arquivos">O Prestigio precisa de acesso a todos os arquivos para guardar os mods. Ative a permissão e volte aqui.</string>
 </resources>

@@ -95,13 +95,33 @@
             android:background="#141826"
             android:padding="14dp">
 
-            <TextView style="@style/PrestigioModItem" android:text="@string/prestigio_mod_1_nome" android:textStyle="bold" android:textColor="#F2F4FF"/>
-            <TextView style="@style/PrestigioModDesc" android:text="@string/prestigio_mod_1_desc" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="12dp"
+                    android:contentDescription="@string/prestigio_mod_1_nome"
+                    android:src="@drawable/mod_primeiro_votar" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/PrestigioModItem" android:text="@string/prestigio_mod_1_nome" android:textStyle="bold" android:textColor="#F2F4FF"/>
+                    <TextView style="@style/PrestigioModDesc" android:text="@string/prestigio_mod_1_desc" />
+                </LinearLayout>
+            </LinearLayout>
 
             <View style="@style/PrestigioSeparador" />
 
-            <TextView style="@style/PrestigioModItem" android:text="@string/prestigio_mod_2_nome" android:textStyle="bold" android:textColor="#F2F4FF"/>
-            <TextView style="@style/PrestigioModDesc" android:text="@string/prestigio_mod_2_desc" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="12dp"
+                    android:contentDescription="@string/prestigio_mod_2_nome"
+                    android:src="@drawable/mod_tudo_meta" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/PrestigioModItem" android:text="@string/prestigio_mod_2_nome" android:textStyle="bold" android:textColor="#F2F4FF"/>
+                    <TextView style="@style/PrestigioModDesc" android:text="@string/prestigio_mod_2_desc" />
+                </LinearLayout>
+            </LinearLayout>
 
         </LinearLayout>
 
