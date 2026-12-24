@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/prestigio_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0B0D16"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <ImageView
+            android:layout_width="140dp"
+            android:layout_height="140dp"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/app_name"
+            android:src="@mipmap/app_icon" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="@string/app_name"
+            android:textColor="#FFD23F"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:text="@string/prestigio_subtitulo"
+            android:textColor="#9AA3BF"
+            android:textSize="13sp" />
+
+        <!-- Status do Among Us -->
+        <LinearLayout
+            android:id="@+id/prestigio_status_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="vertical"
+            android:background="#141826"
+            android:padding="16dp">
+            <TextView
+                android:id="@+id/prestigio_status_texto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/prestigio_verificando"
+                android:textColor="#F2F4FF"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/prestigio_botao_jogar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="#2F7BFF"
+            android:text="@string/prestigio_jogar"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/prestigio_botao_playstore"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone"
+            android:text="@string/prestigio_instalar_among_us"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#1F2537" />
+
+        <!-- Mods inclusos -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="@string/prestigio_mods_titulo"
+            android:textColor="#FFD23F"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp"
+            android:background="#141826"
+            android:padding="14dp">
+
+            <TextView style="@style/PrestigioModItem" android:text="@string/prestigio_mod_1_nome" android:textStyle="bold" android:textColor="#F2F4FF"/>
+            <TextView style="@style/PrestigioModDesc" android:text="@string/prestigio_mod_1_desc" />
+
+            <View style="@style/PrestigioSeparador" />
+
+            <TextView style="@style/PrestigioModItem" android:text="@string/prestigio_mod_2_nome" android:textStyle="bold" android:textColor="#F2F4FF"/>
+            <TextView style="@style/PrestigioModDesc" android:text="@string/prestigio_mod_2_desc" />
+
+        </LinearLayout>
+
+        <!-- Passo a passo -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="@string/prestigio_passo_a_passo_titulo"
+            android:textColor="#FFD23F"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#141826"
+            android:padding="14dp"
+            android:lineSpacingExtra="4dp"
+            android:textColor="#CBD0E0"
+            android:textSize="13sp"
+            android:text="@string/prestigio_passo_a_passo_texto" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center"
+            android:textColor="#62667A"
+            android:textSize="11sp"
+            android:text="@string/prestigio_rodape" />
+
+    </LinearLayout>
+</ScrollView>

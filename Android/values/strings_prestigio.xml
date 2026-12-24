@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prestigio_subtitulo">Mods para Among Us — só o host precisa ter o app</string>
+    <string name="prestigio_verificando">Verificando o Among Us instalado…</string>
+    <string name="prestigio_jogar">JOGAR</string>
+    <string name="prestigio_instalar_among_us">Instalar o Among Us (Play Store)</string>
+    <string name="prestigio_mods_titulo">Mods inclusos</string>
+    <string name="prestigio_mod_1_nome">Primeiro a Votar Morre</string>
+    <string name="prestigio_mod_1_desc">Na reunião, o primeiro jogador a votar é avisado no chat, morre e é expulso da sala. Por Ursinzz, com base no mod do Chavinho.</string>
+    <string name="prestigio_mod_2_nome">Tudo Meta</string>
+    <string name="prestigio_mod_2_desc">O host ganha o poder de virar qualquer outro jogador (Meta), em qualquer cargo. Por Chavinho.</string>
+    <string name="prestigio_passo_a_passo_titulo">Passo a passo</string>
+    <string name="prestigio_passo_a_passo_texto">1. Toque em JOGAR. Na primeira vez o app prepara alguns arquivos — precisa de internet e demora um pouco.\n2. Quando o Among Us abrir, aceite as permissões pedidas.\n3. Crie uma sala (seja o host). No lobby, toque no botão MODS, no canto da tela.\n4. Ligue os mods que quiser e jogue com os amigos.\n5. Os mods só funcionam quando VOCÊ é o host da sala.</string>
+    <string name="prestigio_rodape">Prestigio Host Mods não é afiliado à Innersloth.\nBaseado no Fusion Core (All Of Us), código aberto (GPL v3).</string>
+    <string name="prestigio_status_ok">Among Us encontrado. Pronto para jogar com os mods do Prestigio.</string>
+    <string name="prestigio_status_faltando">Você ainda não tem o Among Us instalado. Instale pela Play Store primeiro.</string>
+</resources>
