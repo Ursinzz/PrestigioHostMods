@@ -11,7 +11,7 @@ public class ModoAlienigena : IMod
     public string Nome => "Modo Alienígena: Infecção";
     public string Descricao => "Um jogador vira Alien Rei. Depois de 15s, ele tem 2 minutos para infectar todos por perto. Se 1 sobreviver sem ser infectado, os tripulantes ganham.";
     public string Autor => "Ursinzz";
-    public string Icone => null;
+    public string Icone => "alienigena";
     public bool Disponivel => true;
 
     public void Definir(bool ligado) => AlienInfeccao.Ativo = ligado;
@@ -194,7 +194,9 @@ internal static class AlienInfeccao
         float melhorDist = float.MaxValue;
         for (int i = 0; i < Palette.PlayerColors.Length; i++)
         {
-            float d = (Palette.PlayerColors[i] - alvo).sqrMagnitude;
+            var c = Palette.PlayerColors[i];
+            float dr = c.r - alvo.r, dg = c.g - alvo.g, db = c.b - alvo.b;
+            float d = dr * dr + dg * dg + db * db;
             if (d < melhorDist) { melhorDist = d; melhor = i; }
         }
         return melhor;

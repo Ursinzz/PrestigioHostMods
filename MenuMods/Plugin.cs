@@ -20,7 +20,7 @@ namespace MenuMods;
 public class Plugin : BasePlugin
 {
     public const string Id = "prestigio.hostmod";
-    public const string Versao = "2.6.0";
+    public const string Versao = "2.6.2";
 
     internal static ManualLogSource Logger;
     internal static string Build = "?";
