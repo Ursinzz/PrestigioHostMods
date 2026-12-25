@@ -13,7 +13,8 @@ namespace MenuMods.Core;
 internal static class AvisoSala
 {
     private static ConfigEntry<bool> _ativo;
-    private static ConfigEntry<float> _intervalo;
+    private static ConfigEntry<bool> _avisarEntrada;
+    private static ConfigEntry<int> _intervalo;
     private static ConfigEntry<string> _texto;
     private static ConfigEntry<bool> _mostrarMods;
     private static ConfigEntry<bool> _soComModLigado;
@@ -27,11 +28,18 @@ internal static class AvisoSala
     {
         const string sec = "AvisoSala";
         _ativo = c.Bind(sec, "Ativo", true, "Liga/desliga o aviso automático de sala modificada");
-        _intervalo = c.Bind(sec, "IntervaloSegundos", 12f, "De quantos em quantos segundos repete o aviso (mínimo 5)");
+        _avisarEntrada = c.Bind(sec, "AvisarQuandoAlguemEntrar", true, "Manda o aviso assim que um jogador novo entra na sala");
+        _intervalo = c.Bind(sec, "IntervaloSegundos", 15, new ConfigDescription(
+            "De quantos em quantos segundos repete o aviso", new AcceptableValueList<int>(10, 15, 20)));
         _texto = c.Bind(sec, "Texto", "Esta sala está modificada com Prestigio Host Mods", "Texto do aviso");
         _mostrarMods = c.Bind(sec, "MostrarModsAtivos", true, "Acrescenta os nomes dos mods que estão ligados");
         _soComModLigado = c.Bind(sec, "SoQuandoHaModLigado", true, "Só avisa se pelo menos um mod estiver ligado no menu");
     }
+
+    // ---------- usados pelo painel de Configurações ----------
+    public static bool Ativo { get => _ativo.Value; set => _ativo.Value = value; }
+    public static bool AvisarNaEntrada { get => _avisarEntrada.Value; set => _avisarEntrada.Value = value; }
+    public static int IntervaloSegundos { get => _intervalo.Value; set => _intervalo.Value = value; }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int ContarJogadores()
@@ -55,8 +63,8 @@ internal static class AvisoSala
         float agora = Time.time;
         int n = ContarJogadores();
 
-        // Alguém novo entrou: avisa logo em seguida
-        if (_jogadoresAntes > 0 && n > _jogadoresAntes) _avisoEntrada = agora + 1.5f;
+        // Alguém novo entrou: avisa logo em seguida (se essa sub-opção estiver ligada)
+        if (_avisarEntrada.Value && _jogadoresAntes > 0 && n > _jogadoresAntes) _avisoEntrada = agora + 1.5f;
         _jogadoresAntes = n;
 
         if (n <= 1) return;   // sala só com o host: não precisa avisar ninguém
@@ -73,7 +81,7 @@ internal static class AvisoSala
 
     private static void Enviar()
     {
-        _proximo = Time.time + Mathf.Max(5f, _intervalo.Value);
+        _proximo = Time.time + _intervalo.Value;
 
         var ligados = new List<string>();
         foreach (var m in GerenciadorPrestigio.Mods)

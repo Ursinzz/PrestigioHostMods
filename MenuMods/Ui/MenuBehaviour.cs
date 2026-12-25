@@ -47,6 +47,7 @@ internal static class PainelPrestigio
 
     // ---------- estado ----------
     private static bool _aberto;           // painel de mods
+    private static bool _configAberto;     // painel de configurações
     private static bool _perfilAberto;     // painel de perfis
     private static bool _estavaNoLobby;
     private static bool _imagensCarregadas;
@@ -151,10 +152,12 @@ internal static class PainelPrestigio
             _contexto = contexto;
             _perfilAberto = false;
             _aberto = false;
+            _configAberto = false;
         }
 
         try { AcaoExpulsar.Processar(); } catch (Exception e) { Erro("Expulsar", e); }
         try { AvisoSala.Processar(_noLobby, _souHost); } catch (Exception e) { Erro("Aviso", e); }
+        try { AlienInfeccao.Processar(); } catch (Exception e) { Erro("AlienInfeccao", e); }
 
         try
         {
@@ -601,5 +604,76 @@ internal static class PainelPrestigio
         }
 
         Pequeno(new Rect(painel.x + 20f, painel.yMax - 30f, painel.width - 40f, 20f), "Os mods começam desligados. Sua escolha fica salva.");
+
+        DesenharBotaoConfiguracoes(bx, painel.yMax + 10f, bl);
+    }
+
+    // ---------- botão Configurações + painel (host) ----------
+
+    private static void DesenharBotaoConfiguracoes(float bx, float by, float bl)
+    {
+        var rBotao = new Rect(bx, by, bl, 46f);
+        bool clicou = BotaoTexto(rBotao, _configAberto ? "FECHAR CONFIGURAÇÕES" : "CONFIGURAÇÕES");
+        if (clicou) _configAberto = !_configAberto;
+
+        if (!_configAberto) return;
+
+        bool avisoLigado = AvisoSala.Ativo;
+        float altura = avisoLigado ? 330f : 150f;
+        var painel = new Rect(bx, by + 56f, 540f, altura);
+        FundoDoPainel(painel, "Configurações", "Só você, o host, vê este menu");
+
+        float y = painel.y + 80f;
+
+        // --- Linha 1: avisar que a sala é modificada ---
+        var linha1 = new Rect(painel.x + 14f, y, painel.width - 28f, 56f);
+        Retangulo(linha1, FundoCard, 14f);
+        Nome(new Rect(linha1.x + 14f, linha1.y + 8f, linha1.width - 110f, 24f), "Avisar que a sala está modificada");
+        Pequeno(new Rect(linha1.x + 14f, linha1.y + 32f, linha1.width - 110f, 20f), "Manda a mensagem no chat do lobby (padrão: ativado).");
+        var rInt1 = new Rect(linha1.xMax - 70f, linha1.y + linha1.height / 2f - 16f, 58f, 32f);
+        bool novoAviso = Interruptor(rInt1, avisoLigado, true);
+        if (novoAviso != avisoLigado) AvisoSala.Ativo = novoAviso;
+        y += 66f;
+
+        if (avisoLigado)
+        {
+            // --- Sub-opção 1: avisar quando alguém entrar ---
+            bool entradaAtual = AvisoSala.AvisarNaEntrada;
+            var linha2 = new Rect(painel.x + 34f, y, painel.width - 48f, 50f);
+            Retangulo(linha2, FundoCard, 14f);
+            Nome(new Rect(linha2.x + 14f, linha2.y + 6f, linha2.width - 110f, 22f), "↳ Avisar quando alguém entrar");
+            Pequeno(new Rect(linha2.x + 14f, linha2.y + 28f, linha2.width - 110f, 18f), "Padrão: ativado.");
+            var rInt2 = new Rect(linha2.xMax - 70f, linha2.y + linha2.height / 2f - 16f, 58f, 32f);
+            bool novoEntrada = Interruptor(rInt2, entradaAtual, true);
+            if (novoEntrada != entradaAtual) AvisoSala.AvisarNaEntrada = novoEntrada;
+            y += 60f;
+
+            // --- Sub-opção 2: intervalo entre avisos (10 / 15 / 20 segundos) ---
+            var linha3 = new Rect(painel.x + 34f, y, painel.width - 48f, 56f);
+            Retangulo(linha3, FundoCard, 14f);
+            Nome(new Rect(linha3.x + 14f, linha3.y + 8f, linha3.width - 24f, 22f), "↳ Espaço entre os avisos");
+            int intervaloAtual = AvisoSala.IntervaloSegundos;
+            float xOpcao = linha3.x + 14f;
+            foreach (int opcao in new[] { 10, 15, 20 })
+            {
+                var rOpcao = new Rect(xOpcao, linha3.y + 30f, 72f, 22f);
+                bool selecionado = intervaloAtual == opcao;
+                Retangulo(rOpcao, selecionado ? Verde : CinzaTrilho, 10f);
+                EtiquetaClara(rOpcao, opcao + "s");
+                if (!selecionado && Clique(rOpcao)) AvisoSala.IntervaloSegundos = opcao;
+                xOpcao += 80f;
+            }
+            y += 70f;
+        }
+
+        // --- Linha final: texto de diagnóstico no canto da tela ---
+        bool seloAtual = Posicoes.MostrarSelo.Value;
+        var linha4 = new Rect(painel.x + 14f, y, painel.width - 28f, 56f);
+        Retangulo(linha4, FundoCard, 14f);
+        Nome(new Rect(linha4.x + 14f, linha4.y + 8f, linha4.width - 110f, 24f), "Texto de diagnóstico");
+        Pequeno(new Rect(linha4.x + 14f, linha4.y + 32f, linha4.width - 110f, 20f), "Mostra o texto pequeno no canto da tela (padrão: desativado).");
+        var rInt4 = new Rect(linha4.xMax - 70f, linha4.y + linha4.height / 2f - 16f, 58f, 32f);
+        bool novoSelo = Interruptor(rInt4, seloAtual, true);
+        if (novoSelo != seloAtual) Posicoes.MostrarSelo.Value = novoSelo;
     }
 }

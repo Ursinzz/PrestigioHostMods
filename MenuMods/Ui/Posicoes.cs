@@ -47,6 +47,6 @@ internal static class Posicoes
         ContaLargura = c.Bind(sec, "Conta_Largura", 150f, "Largura do botão Conectar Conta");
         ContaAltura = c.Bind(sec, "Conta_Altura", 44f, "Altura do botão Conectar Conta");
         ContaEspaco = c.Bind(sec, "Conta_Espaco", 10f, "Espaço entre o botão Social e o Conectar Conta");
-        MostrarSelo = c.Bind("Geral", "MostrarSelo", true, "Mostra um texto pequeno no canto da tela com a versão do mod (ajuda a achar problemas)");
+        MostrarSelo = c.Bind("Geral", "MostrarSelo", false, "Mostra um texto pequeno no canto da tela com a versão do mod (ajuda a achar problemas)");
     }
 }

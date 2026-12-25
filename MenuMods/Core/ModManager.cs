@@ -26,6 +26,8 @@ internal static class GerenciadorPrestigio
             assembly: "TudoMeta",
             tipo: "MetaVibora.TudoMeta",
             metodo: "Toggle"));
+
+        Registrar(config, new ModoAlienigena());
     }
 
     private static void Registrar(ConfigFile config, IMod mod)
