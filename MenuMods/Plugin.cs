@@ -20,7 +20,7 @@ namespace MenuMods;
 public class Plugin : BasePlugin
 {
     public const string Id = "prestigio.hostmod";
-    public const string Versao = "2.6.2";
+    public const string Versao = "2.7.0";
 
     internal static ManualLogSource Logger;
     internal static string Build = "?";
@@ -50,6 +50,7 @@ public class Plugin : BasePlugin
         try { AvisoSala.Iniciar(Config); } catch (Exception e) { Log.LogError("FALHA no aviso de sala: " + e); }
         try { GerenciadorPrestigio.Iniciar(Config); } catch (Exception e) { Log.LogError("FALHA na lista de mods: " + e); }
         try { AcaoExpulsar.Aplicar(new Harmony(Id)); } catch (Exception e) { Log.LogError("FALHA ao ligar a expulsao ao mod do Chavinho: " + e); }
+        try { AlienInfeccao.AplicarBloqueioDeDenuncia(new Harmony(Id + ".alien")); } catch (Exception e) { Log.LogError("FALHA ao bloquear denuncia do Modo Alienigena: " + e); }
         try { LimparTudoMeta.Aplicar(new Harmony(Id + ".limpeza")); } catch (Exception e) { Log.LogError("FALHA ao desativar os comandos extras do TudoMeta: " + e); }
 
         Log.LogInfo("Prestigio Host Mods v" + Versao + " (build " + Build + ") carregado!");
