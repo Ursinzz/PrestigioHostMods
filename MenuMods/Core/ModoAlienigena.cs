@@ -24,41 +24,24 @@ public class ModoAlienigena : IMod
 ///
 /// IMPORTANTE: como os mods só existem no computador do host, não tem como avisar em segredo
 /// um jogador qualquer que ele foi sorteado — ele não tem o mod para receber esse aviso, e
-/// avisar pelo chat contaria para todo mundo. Por isso o Alien Rei é sempre o HOST: o aviso
-/// de "você é o Rei" aparece só na tela dele (desenhado pelo próprio menu), e para todo mundo
-/// mais continua sendo surpresa quem está infectando.
+/// avisar pelo chat contaria para todo mundo. Por isso o Alien Rei é sempre o HOST.
 ///
-/// Ninguém morre de verdade: "infectar" troca o NOME do jogador (prefixo 👽), porque o jogo
-/// pode silenciosamente recusar/trocar uma cor repetida sem avisar, e nome não tem esse problema.
+/// Ninguém morre de verdade: "infectar" muda o NOME do jogador para verde com um emoji de
+/// alien na frente (usando as mesmas tags de cor que o próprio jogo já aceita no nome).
+/// Também bloqueamos o kill normal de impostor (se existir algum) e a denúncia de corpo,
+/// e mandamos avisos pelo chat em vários momentos para ninguém ficar perdido.
 /// </summary>
 internal static class AlienInfeccao
 {
     public static bool Ativo;
     internal static bool BloquearDenunciaSeNecessario;
 
-    /// <summary>Liga o patch que bloqueia a denúncia de corpo (chamado uma vez, no Plugin.cs).</summary>
-    public static void AplicarBloqueioDeDenuncia(Harmony harmony)
-    {
-        try
-        {
-            var metodo = AccessTools.Method(typeof(PlayerControl), "ReportDeadBody");
-            if (metodo == null) { Plugin.Logger.LogWarning("Modo Alienígena: não achei ReportDeadBody; a denúncia não será bloqueada."); return; }
-            harmony.Patch(metodo, prefix: new HarmonyMethod(typeof(AlienInfeccao), nameof(PrefixoBloquearDenuncia)));
-        }
-        catch (Exception e) { Plugin.Logger.LogWarning("Modo Alienígena (patch denúncia): " + e.Message); }
-    }
-
-    private static bool PrefixoBloquearDenuncia()
-    {
-        if (!Ativo || !BloquearDenunciaSeNecessario) return true;
-        return false;   // cancela a denúncia enquanto o Modo Alienígena estiver rodando
-    }
-
     private const float SegundosParaAcordar = 15f;
     private const float SegundosDeCaca = 120f;
     private const float DistanciaParaInfectar = 1.4f;
     private const float SegundosGrudadoParaInfectar = 1.0f;
-    private const string PrefixoInfectado = "👽";
+    private const string CorInfectado = "#39C462";   // verde
+    private const string PrefixoInfectado = "👽 ";
 
     internal enum Fase { Esperando, Dormindo, Cacando, Terminado }
     internal static Fase FaseAtual { get; private set; } = Fase.Esperando;
@@ -68,8 +51,51 @@ internal static class AlienInfeccao
     private static readonly HashSet<byte> _infectados = new();
     private static readonly Dictionary<byte, float> _pertoDesde = new();
     private static readonly Dictionary<byte, string> _nomesOriginais = new();
+    private static readonly HashSet<int> _avisosDeTempoEnviados = new();
     private static bool _mapaEstavaCarregado;
-    private static bool _forceiSemImpostorEstaRodada;
+    private static bool _avisoDeAcordarEnviado;
+
+    // ---------- ligar os bloqueios (chamado uma vez, no Plugin.cs) ----------
+
+    public static void AplicarBloqueios(Harmony harmony)
+    {
+        try
+        {
+            var checarMorte = AccessTools.Method(typeof(PlayerControl), "CheckMurder");
+            if (checarMorte != null)
+                harmony.Patch(checarMorte, prefix: new HarmonyMethod(typeof(AlienInfeccao), nameof(PrefixoBloquearMorte)));
+            else
+                Plugin.Logger.LogWarning("Modo Alienígena: não achei CheckMurder; mortes normais não serão bloqueadas.");
+        }
+        catch (Exception e) { Plugin.Logger.LogWarning("Modo Alienígena (patch morte): " + e.Message); }
+
+        try
+        {
+            var denunciar = AccessTools.Method(typeof(PlayerControl), "ReportDeadBody");
+            if (denunciar != null)
+                harmony.Patch(denunciar, prefix: new HarmonyMethod(typeof(AlienInfeccao), nameof(PrefixoBloquearDenuncia)));
+            else
+                Plugin.Logger.LogWarning("Modo Alienígena: não achei ReportDeadBody; a denúncia não será bloqueada.");
+        }
+        catch (Exception e) { Plugin.Logger.LogWarning("Modo Alienígena (patch denúncia): " + e.Message); }
+    }
+
+    // Bloqueia QUALQUER morte normal (de impostor de verdade, se por algum motivo ainda existir
+    // um) enquanto o Modo Alienígena estiver rodando. Ninguém deveria morrer de verdade nesse modo.
+    private static bool PrefixoBloquearMorte()
+    {
+        if (!Ativo) return true;
+        if (FaseAtual == Fase.Dormindo || FaseAtual == Fase.Cacando) return false;
+        return true;
+    }
+
+    private static bool PrefixoBloquearDenuncia()
+    {
+        if (!Ativo || !BloquearDenunciaSeNecessario) return true;
+        return false;
+    }
+
+    // ---------- laço principal ----------
 
     /// <summary>
     /// Chamado uma vez por frame pelo menu. "noLobby" vem do próprio menu (só serve para saber
@@ -83,8 +109,6 @@ internal static class AlienInfeccao
         var cliente = AmongUsClient.Instance;
         if (cliente == null || !cliente.AmHost) return;
 
-        // Enquanto está no lobby, força 0 impostores nas opções da sala (sem isso, o jogo sorteia
-        // impostores normalmente antes mesmo de começarmos a controlar o modo).
         if (noLobby)
         {
             try { ForcarZeroImpostoresNoLobby(); }
@@ -94,7 +118,6 @@ internal static class AlienInfeccao
         BloquearDenunciaSeNecessario = FaseAtual == Fase.Dormindo || FaseAtual == Fase.Cacando;
 
         bool mapaCarregado = ShipStatus.Instance != null;
-
         if (mapaCarregado && !_mapaEstavaCarregado) IniciarRodada();
         _mapaEstavaCarregado = mapaCarregado;
 
@@ -103,12 +126,7 @@ internal static class AlienInfeccao
         switch (FaseAtual)
         {
             case Fase.Dormindo:
-                if (Time.time >= HoraAcordar)
-                {
-                    FaseAtual = Fase.Cacando;
-                    try { PlayerControl.LocalPlayer.RpcSendChat("👽 O Alien Rei acordou! A caçada começou."); }
-                    catch { }
-                }
+                ProcessarEspera();
                 break;
 
             case Fase.Cacando:
@@ -120,26 +138,20 @@ internal static class AlienInfeccao
     /// <summary>Tenta deixar a sala com 0 impostores enquanto o modo estiver ligado (precisa estar no lobby).</summary>
     private static void ForcarZeroImpostoresNoLobby()
     {
-        var cliente = AmongUsClient.Instance;
-        if (cliente == null || !cliente.AmHost) return;
         var gom = GameOptionsManager.Instance;
-        if (gom == null) return;
-
-        var opcoes = gom.CurrentGameOptions;
+        var opcoes = gom?.CurrentGameOptions;
         if (opcoes == null) return;
 
-        var campo = opcoes.GetType().GetProperty("NumImpostors") as MemberInfo
-                    ?? opcoes.GetType().GetField("NumImpostors");
-        int atual = -1;
-        if (campo is PropertyInfo pi) atual = (int)pi.GetValue(opcoes);
-        else if (campo is FieldInfo fi) atual = (int)fi.GetValue(opcoes);
+        var tipo = opcoes.GetType();
+        var prop = tipo.GetProperty("NumImpostors");
+        var campo = (MemberInfo)prop ?? tipo.GetField("NumImpostors");
+        if (campo == null) return;
+
+        int atual = campo is PropertyInfo pi ? (int)pi.GetValue(opcoes) : (int)((FieldInfo)campo).GetValue(opcoes);
         if (atual == 0) return;
 
         if (campo is PropertyInfo pi2) pi2.SetValue(opcoes, 0);
-        else if (campo is FieldInfo fi2) fi2.SetValue(opcoes, 0);
-
-        var metodoAplicar = gom.GetType().GetMethod("RpcSyncOptions") ?? gom.GetType().GetMethod("SyncOptions");
-        metodoAplicar?.Invoke(gom, metodoAplicar.GetParameters().Length == 0 ? Array.Empty<object>() : new object[] { opcoes });
+        else ((FieldInfo)campo).SetValue(opcoes, 0);
     }
 
     private static void IniciarRodada()
@@ -162,20 +174,20 @@ internal static class AlienInfeccao
             _infectados.Clear();
             _pertoDesde.Clear();
             _nomesOriginais.Clear();
+            _avisosDeTempoEnviados.Clear();
             _infectados.Add(rei.PlayerId);
+            _avisoDeAcordarEnviado = false;
 
             HoraAcordar = Time.time + SegundosParaAcordar;
             HoraFim = HoraAcordar + SegundosDeCaca;
             FaseAtual = Fase.Dormindo;
 
-            try
-            {
-                PlayerControl.LocalPlayer.RpcSendChat(
-                    "👽 MODO ALIENÍGENA: INFECÇÃO! Um jogador é o Alien Rei secreto. " +
-                    "Em " + (int)SegundosParaAcordar + "s ele acorda e tem " + (int)(SegundosDeCaca / 60) +
-                    " minutos para infectar todo mundo chegando perto. Sobreviva sem ser tocado até o fim para vencer!");
-            }
-            catch { }
+            Chat(
+                "👽 === MODO ALIENÍGENA: INFECÇÃO === \n" +
+                "Um jogador é o Alien Rei secreto (nem ele mesmo parece saber!). " +
+                "Em " + (int)SegundosParaAcordar + "s ele acorda e começa a infectar. " +
+                "Fique longe de nomes verdes 👽 — se um alien ficar perto de você por 1 segundo, você também vira alien! " +
+                "Sobreviva sem ser infectado até o fim do tempo para a tripulação vencer.");
 
             Plugin.Logger.LogInfo("Modo Alienígena: rodada iniciada. O Rei é o host.");
         }
@@ -185,10 +197,30 @@ internal static class AlienInfeccao
         }
     }
 
+    private static void ProcessarEspera()
+    {
+        float restante = HoraAcordar - Time.time;
+
+        if (!_avisosDeTempoEnviados.Contains(-5) && restante <= 5f)
+        {
+            _avisosDeTempoEnviados.Add(-5);
+            Chat("👽 Faltam 5 segundos para o Alien acordar... corram!");
+        }
+
+        if (restante <= 0f && !_avisoDeAcordarEnviado)
+        {
+            _avisoDeAcordarEnviado = true;
+            FaseAtual = Fase.Cacando;
+            Chat("👽👽👽 O ALIEN REI ACORDOU! A caçada começou — " + (int)(SegundosDeCaca / 60) + " minutos no relógio!");
+        }
+    }
+
     private static void ProcessarCaca()
     {
         try
         {
+            AvisarTempoRestante();
+
             var gd = GameData.Instance;
             if (gd == null || gd.AllPlayers == null) return;
 
@@ -233,6 +265,20 @@ internal static class AlienInfeccao
         }
     }
 
+    /// <summary>Avisa no chat em 90s, 60s, 30s e 10s restantes, para todo mundo sentir o tempo passando.</summary>
+    private static void AvisarTempoRestante()
+    {
+        float restante = HoraFim - Time.time;
+        foreach (int marco in new[] { 90, 60, 30, 10 })
+        {
+            if (restante <= marco && !_avisosDeTempoEnviados.Contains(marco))
+            {
+                _avisosDeTempoEnviados.Add(marco);
+                Chat("⏱️ Faltam " + marco + " segundos para a tripulação vencer!");
+            }
+        }
+    }
+
     private static void Infectar(PlayerControl alvo)
     {
         _infectados.Add(alvo.PlayerId);
@@ -240,46 +286,41 @@ internal static class AlienInfeccao
 
         try
         {
-            string nomeAtual = alvo.Data.PlayerName;
-            if (!_nomesOriginais.ContainsKey(alvo.PlayerId)) _nomesOriginais[alvo.PlayerId] = nomeAtual;
-            if (!nomeAtual.StartsWith(PrefixoInfectado))
-                alvo.RpcSetName(PrefixoInfectado + " " + nomeAtual);
+            string nomeOriginal = _nomesOriginais.TryGetValue(alvo.PlayerId, out var guardado) ? guardado : alvo.Data.PlayerName;
+            _nomesOriginais[alvo.PlayerId] = nomeOriginal;
+            alvo.RpcSetName("<color=" + CorInfectado + ">" + PrefixoInfectado + nomeOriginal + "</color>");
         }
         catch (Exception e)
         {
             Plugin.Logger.LogWarning("Modo Alienígena (trocar nome): " + e.Message);
         }
 
-        try { PlayerControl.LocalPlayer.RpcSendChat(alvo.Data.PlayerName + " foi infectado!"); }
-        catch { }
+        string nome = alvo.Data?.PlayerName ?? "Alguém";
+        Chat("👽 " + nome + " foi infectado e agora também é um Alien! Fique perto de alguém por 1 segundo para infectá-lo também.");
     }
 
     private static void TerminarRodada(bool aliensGanharam)
     {
         FaseAtual = Fase.Terminado;
-        string msg = aliensGanharam
-            ? "👽 Todos foram infectados! Os aliens venceram."
-            : "🧑‍🚀 O tempo acabou! Pelo menos um tripulante sobreviveu e a tripulação venceu.";
-        try { PlayerControl.LocalPlayer.RpcSendChat(msg); } catch { }
-        Plugin.Logger.LogInfo("Modo Alienígena: " + msg);
+        Chat(aliensGanharam
+            ? "👽 Todos foram infectados! Os ALIENS venceram."
+            : "🧑‍🚀 O tempo acabou! A TRIPULAÇÃO venceu — alguém resistiu até o fim.");
+        Plugin.Logger.LogInfo("Modo Alienígena: fim de rodada. Aliens ganharam = " + aliensGanharam);
 
         RestaurarNomes();
 
         try
         {
             var gm = GameManager.Instance;
-            if (gm != null)
+            var metodo = gm?.GetType().GetMethod("RpcEndGame");
+            if (metodo != null)
             {
-                var metodo = gm.GetType().GetMethod("RpcEndGame");
-                if (metodo != null)
-                {
-                    object motivo = Enum.ToObject(metodo.GetParameters()[0].ParameterType, aliensGanharam ? 0 : 1);
-                    metodo.Invoke(gm, new object[] { motivo, false });
-                }
-                else
-                {
-                    Plugin.Logger.LogWarning("Modo Alienígena: não achei como encerrar a partida sozinho; termine manualmente.");
-                }
+                object motivo = Enum.ToObject(metodo.GetParameters()[0].ParameterType, aliensGanharam ? 0 : 1);
+                metodo.Invoke(gm, new object[] { motivo, false });
+            }
+            else
+            {
+                Plugin.Logger.LogWarning("Modo Alienígena: não achei como encerrar a partida sozinho; termine manualmente.");
             }
         }
         catch (Exception e)
@@ -307,5 +348,11 @@ internal static class AlienInfeccao
             Plugin.Logger.LogWarning("Modo Alienígena (restaurar nomes): " + e.Message);
         }
         _nomesOriginais.Clear();
+    }
+
+    private static void Chat(string msg)
+    {
+        try { PlayerControl.LocalPlayer.RpcSendChat(msg); }
+        catch (Exception e) { Plugin.Logger.LogWarning("Modo Alienígena (chat): " + e.Message); }
     }
 }
