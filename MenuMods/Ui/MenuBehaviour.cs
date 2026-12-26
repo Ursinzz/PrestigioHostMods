@@ -158,6 +158,7 @@ internal static class PainelPrestigio
         try { AcaoExpulsar.Processar(); } catch (Exception e) { Erro("Expulsar", e); }
         try { AvisoSala.Processar(_noLobby, _souHost); } catch (Exception e) { Erro("Aviso", e); }
         try { AlienInfeccao.Processar(_noLobby); } catch (Exception e) { Erro("AlienInfeccao", e); }
+        try { Verity.Processar(); } catch (Exception e) { Erro("Verity", e); }
 
         try
         {

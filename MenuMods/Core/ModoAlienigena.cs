@@ -10,7 +10,7 @@ namespace MenuMods.Core;
 public class ModoAlienigena : IMod
 {
     public string Id => "modo-alienigena";
-    public string Nome => "Modo Alienígena: Infecção";
+    public string Nome => "Modo Alienígena: Infecção (BETA — pode apresentar erros)";
     public string Descricao => "Você (host) vira o Alien Rei secreto. Depois de 15s, tem 2 minutos para infectar todos chegando perto. Sem impostores, sem denúncia de corpo.";
     public string Autor => "Ursinzz";
     public string Icone => "alienigena";
@@ -52,13 +52,25 @@ internal static class AlienInfeccao
     private static readonly Dictionary<byte, float> _pertoDesde = new();
     private static readonly Dictionary<byte, string> _nomesOriginais = new();
     private static readonly HashSet<int> _avisosDeTempoEnviados = new();
-    private static bool _mapaEstavaCarregado;
     private static bool _avisoDeAcordarEnviado;
 
     // ---------- ligar os bloqueios (chamado uma vez, no Plugin.cs) ----------
 
     public static void AplicarBloqueios(Harmony harmony)
     {
+        // O gatilho de verdade do início de uma partida (é o mesmo que mods como o EHR usam).
+        // Antes disso, a detecção pelo "ShipStatus.Instance" não disparava de forma confiável,
+        // e por isso o modo inteiro parecia não fazer nada.
+        try
+        {
+            var iniciarPartida = AccessTools.Method(typeof(AmongUsClient), "CoStartGame");
+            if (iniciarPartida != null)
+                harmony.Patch(iniciarPartida, postfix: new HarmonyMethod(typeof(AlienInfeccao), nameof(PosfixoInicioDePartida)));
+            else
+                Plugin.Logger.LogWarning("Modo Alienígena: não achei CoStartGame; o modo não vai iniciar sozinho.");
+        }
+        catch (Exception e) { Plugin.Logger.LogWarning("Modo Alienígena (patch início): " + e.Message); }
+
         try
         {
             var checarMorte = AccessTools.Method(typeof(PlayerControl), "CheckMurder");
@@ -78,6 +90,37 @@ internal static class AlienInfeccao
                 Plugin.Logger.LogWarning("Modo Alienígena: não achei ReportDeadBody; a denúncia não será bloqueada.");
         }
         catch (Exception e) { Plugin.Logger.LogWarning("Modo Alienígena (patch denúncia): " + e.Message); }
+
+        try
+        {
+            var sabotagemLigada = AccessTools.Method(typeof(GameManager), "SabotagesEnabled");
+            if (sabotagemLigada != null)
+                harmony.Patch(sabotagemLigada, postfix: new HarmonyMethod(typeof(AlienInfeccao), nameof(PosfixoBloquearSabotagem)));
+            else
+                Plugin.Logger.LogWarning("Modo Alienígena: não achei SabotagesEnabled; a sabotagem não será bloqueada.");
+        }
+        catch (Exception e) { Plugin.Logger.LogWarning("Modo Alienígena (patch sabotagem): " + e.Message); }
+    }
+
+    // Marcado quando uma partida nova começa a carregar. A rodada só é realmente
+    // iniciada quando o mapa (ShipStatus) estiver pronto de verdade (ver Processar).
+    private static bool _aguardandoMapa;
+
+    private static void PosfixoInicioDePartida()
+    {
+        try
+        {
+            if (!Ativo) return;
+            var cliente = AmongUsClient.Instance;
+            if (cliente == null || !cliente.AmHost) return;
+            _aguardandoMapa = true;
+        }
+        catch (Exception e) { Plugin.Logger.LogError("Modo Alienígena (posfixo início): " + e.Message); }
+    }
+
+    private static void PosfixoBloquearSabotagem(ref bool __result)
+    {
+        if (Ativo && (FaseAtual == Fase.Dormindo || FaseAtual == Fase.Cacando)) __result = false;
     }
 
     // Bloqueia QUALQUER morte normal (de impostor de verdade, se por algum motivo ainda existir
@@ -117,11 +160,17 @@ internal static class AlienInfeccao
 
         BloquearDenunciaSeNecessario = FaseAtual == Fase.Dormindo || FaseAtual == Fase.Cacando;
 
-        bool mapaCarregado = ShipStatus.Instance != null;
-        if (mapaCarregado && !_mapaEstavaCarregado) IniciarRodada();
-        _mapaEstavaCarregado = mapaCarregado;
+        if (ShipStatus.Instance == null)
+        {
+            if (FaseAtual != Fase.Esperando) FaseAtual = Fase.Esperando;
+            return;
+        }
 
-        if (!mapaCarregado) { FaseAtual = Fase.Esperando; return; }
+        if (_aguardandoMapa && FaseAtual == Fase.Esperando)
+        {
+            _aguardandoMapa = false;
+            IniciarRodada();
+        }
 
         switch (FaseAtual)
         {
@@ -184,6 +233,7 @@ internal static class AlienInfeccao
 
             Chat(
                 "👽 === MODO ALIENÍGENA: INFECÇÃO === \n" +
+                "Sem impostores e sem sabotagem neste modo — tarefas são só disfarce, o que importa é sobreviver. " +
                 "Um jogador é o Alien Rei secreto (nem ele mesmo parece saber!). " +
                 "Em " + (int)SegundosParaAcordar + "s ele acorda e começa a infectar. " +
                 "Fique longe de nomes verdes 👽 — se um alien ficar perto de você por 1 segundo, você também vira alien! " +
