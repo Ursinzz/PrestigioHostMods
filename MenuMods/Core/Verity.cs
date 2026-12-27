@@ -11,8 +11,8 @@ public class ModVerity : IMod
     public string Id => "verity";
     public string Nome => "Verity (BETA — pode apresentar erros)";
     public string Descricao => "Só o ícone/voz são só seus: ele te segue, avisa sabotagem e tarefa, e QUALQUER jogador pode perguntar no chat com /verity.";
-    public string Autor => "Ursinzz";
-    public string Icone => null;
+    public string Autor => "Ursinzz — ideia de Berry 💡";
+    public string Icone => "verity";
     public bool Disponivel => true;
 
     public void Definir(bool ligado) => Verity.Ativo = ligado;
@@ -34,6 +34,12 @@ internal static class Verity
     private static float _proximoLembreteDeTarefa;
     private static readonly List<(float hora, string pergunta, string quemPerguntou)> _filaDeRespostas = new();
     private static string _ultimaFalaLocal = "";
+
+    // ---------- "questionar": o Verity vai ficando irritado e, se insistirem, tem um surto ----------
+    private static int _vezesQuestionado;
+    private static bool _emSurto;
+    private static readonly List<(float hora, byte playerId, string nome)> _filaDeExpulsao = new();
+    private static bool _mapaEstavaCarregadoVerity;
 
     // ---------- caixinha local (só o host vê) ----------
     private static string _caixaTexto = "";
@@ -77,6 +83,35 @@ internal static class Verity
 
         try { LembrarTarefaSeNecessario(); }
         catch (Exception e) { Plugin.Logger.LogWarning("Verity (lembrete de tarefa): " + e.Message); }
+
+        bool mapaCarregado = ShipStatus.Instance != null;
+        if (mapaCarregado && !_mapaEstavaCarregadoVerity) { _vezesQuestionado = 0; _emSurto = false; _filaDeExpulsao.Clear(); }
+        _mapaEstavaCarregadoVerity = mapaCarregado;
+
+        try { ProcessarFilaDeExpulsao(); }
+        catch (Exception e) { Plugin.Logger.LogWarning("Verity (expulsao): " + e.Message); }
+    }
+
+    private static void ProcessarFilaDeExpulsao()
+    {
+        if (_filaDeExpulsao.Count == 0) return;
+        var cliente = AmongUsClient.Instance;
+        if (cliente == null || !cliente.AmHost) return;
+
+        for (int i = _filaDeExpulsao.Count - 1; i >= 0; i--)
+        {
+            var (hora, playerId, nome) = _filaDeExpulsao[i];
+            if (Time.time < hora) continue;
+            _filaDeExpulsao.RemoveAt(i);
+            try
+            {
+                cliente.KickPlayer(playerId, false);
+                string msg = "💀 " + nome + " foi expulso pelo Verity.";
+                PlayerControl.LocalPlayer.RpcSendChat(msg);
+                MostrarNaCaixa(msg);
+            }
+            catch (Exception e) { Plugin.Logger.LogWarning("Verity (expulsar " + nome + "): " + e.Message); }
+        }
     }
 
     /// <summary>Desenha o ícone do Verity seguindo o host, e a caixinha de avisos. Só na SUA tela.</summary>
@@ -101,12 +136,20 @@ internal static class Verity
         float x = tela.x / s - 14f;
         float y = (Screen.height - tela.y) / s - 14f;
 
-        var antes = GUI.color;
-        GUI.color = new Color(1f, 0.85f, 0.1f, 0.95f);
-        GUI.DrawTexture(new Rect(x, y, 28f, 28f), Texture2D.whiteTexture);
-        GUI.color = new Color(0.15f, 0.1f, 0f, 1f);
-        GUI.Label(new Rect(x, y - 2f, 28f, 20f), "V");
-        GUI.color = antes;
+        var tex = MenuMods.Ui.Imagens.IconeVerity;
+        if (tex != null)
+        {
+            GUI.DrawTexture(new Rect(x, y, 32f, 32f), tex, ScaleMode.ScaleToFit, true);
+        }
+        else
+        {
+            var antes = GUI.color;
+            GUI.color = new Color(1f, 0.85f, 0.1f, 0.95f);
+            GUI.DrawTexture(new Rect(x, y, 28f, 28f), Texture2D.whiteTexture);
+            GUI.color = new Color(0.15f, 0.1f, 0f, 1f);
+            GUI.Label(new Rect(x, y - 2f, 28f, 20f), "V");
+            GUI.color = antes;
+        }
     }
 
     private static void DesenharCaixa(float larguraTela, float alturaTela)
@@ -206,7 +249,12 @@ internal static class Verity
         string resposta;
 
         if (p.Length == 0 || p.Contains("ajuda") || p.Contains("comandos"))
-            resposta = "comandos: 'dica impostor', 'sabotagem', 'tarefa', 'vivos', 'piada' ou 'oi'.";
+            resposta = "comandos: 'dica impostor', 'sabotagem', 'tarefa', 'vivos', 'piada', 'oi' ou 'questionar' (cuidado...).";
+        else if (p.Contains("question"))
+        {
+            Questionar(quemPerguntou);
+            return;   // o próprio Questionar já manda a mensagem, no formato dele
+        }
         else if (p.Contains("impostor") || p.Contains("dica"))
             resposta = GerarDicaDeImpostor();
         else if (p.Contains("sabot"))
@@ -229,6 +277,63 @@ internal static class Verity
         try { PlayerControl.LocalPlayer.RpcSendChat(msg); } catch (Exception e) { Plugin.Logger.LogWarning("Verity (responder): " + e.Message); }
         MostrarNaCaixa(quemPerguntou + " perguntou \"" + pergunta + "\" — " + resposta);
         Falar(resposta);
+    }
+
+    private static void Questionar(string quem)
+    {
+        _vezesQuestionado++;
+
+        if (_emSurto) return;   // já surtou nessa rodada, não precisa mais nada
+
+        const int limiteParaSurtar = 3;
+
+        if (_vezesQuestionado < limiteParaSurtar)
+        {
+            string[] respostasIrritadas =
+            {
+                "...por que você perguntou isso? Que pergunta estranha.",
+                "hm. Isso foi bizarro de perguntar. Não pergunte de novo.",
+                "VOCÊ JÁ PERGUNTOU ISSO. Pare. Pare agora.",
+            };
+            int indice = Mathf.Min(_vezesQuestionado - 1, respostasIrritadas.Length - 1);
+            string msg = "👁️ " + quem + " perguntou algo muito estranho ao Verity... Verity responde: " + respostasIrritadas[indice] +
+                         " (mensagem automática do mod, não é o host falando)";
+            try { PlayerControl.LocalPlayer.RpcSendChat(msg); } catch { }
+            MostrarNaCaixa(respostasIrritadas[indice]);
+            Falar(respostasIrritadas[indice]);
+            return;
+        }
+
+        // Chegou no limite: o Verity "surta".
+        _emSurto = true;
+        string aviso = "👁️👁️👁️ " + quem + " insistiu DEMAIS. O VERITY NÃO AGUENTOU MAIS. ELE VAI COMEÇAR A EXPULSAR TODO MUNDO...";
+        try { PlayerControl.LocalPlayer.RpcSendChat(aviso); } catch { }
+        MostrarNaCaixa("...eu avisei para não perguntar de novo.");
+        Falar("Eu avisei para não perguntar de novo.");
+
+        AgendarExpulsaoGeral();
+    }
+
+    /// <summary>Põe todo mundo (menos o host) numa fila de expulsão, um de cada vez, bem devagar.</summary>
+    private static void AgendarExpulsaoGeral()
+    {
+        try
+        {
+            var gd = GameData.Instance;
+            if (gd == null || gd.AllPlayers == null) return;
+            var eu = PlayerControl.LocalPlayer;
+
+            float atraso = 4f;
+            for (int i = 0; i < gd.AllPlayers.Count; i++)
+            {
+                var info = gd.AllPlayers[i];
+                if (info == null || info.Disconnected) continue;
+                if (eu != null && info.PlayerId == eu.PlayerId) continue;   // o host nunca se expulsa
+                _filaDeExpulsao.Add((Time.time + atraso, info.PlayerId, info.PlayerName));
+                atraso += 4f;
+            }
+        }
+        catch (Exception e) { Plugin.Logger.LogWarning("Verity (agendar expulsão): " + e.Message); }
     }
 
     private static string ContarVivos()
