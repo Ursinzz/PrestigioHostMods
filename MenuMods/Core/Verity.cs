@@ -10,7 +10,7 @@ public class ModVerity : IMod
 {
     public string Id => "verity";
     public string Nome => "Verity (BETA — pode apresentar erros)";
-    public string Descricao => "Narra sabotagens no chat e responde perguntas do host durante a votação. Digite no chat: /verity dica impostor | /verity sabotagem | /verity ajuda";
+    public string Descricao => "Só o ícone/voz são só seus: ele te segue, avisa sabotagem e tarefa, e QUALQUER jogador pode perguntar no chat com /verity.";
     public string Autor => "Ursinzz";
     public string Icone => null;
     public bool Disponivel => true;
@@ -19,23 +19,25 @@ public class ModVerity : IMod
 }
 
 /// <summary>
-/// Verity: um "narrador" por chat, não um personagem visível no mapa (não dá para criar um
-/// jogador extra visível a todos sem conectar um robô de verdade à partida — isso foge do que
-/// um mod comum consegue fazer). O mais perto disso é equipar um PET amarelo nos cosméticos do
-/// próprio jogo, que já é visível a todos e te segue.
+/// Verity: um "assistente" que fala pelo chat (visível a todos, sempre avisando que é mensagem
+/// automática do mod) e também te avisa com um ícone + uma caixinha na tela + voz, que só
+/// existem no SEU computador — ninguém mais vê ou ouve isso.
 ///
-/// O que o Verity faz de verdade:
-///  - Avisa no chat quando uma sabotagem é ativada (experimental: pode dar falso positivo).
-///  - Responde a comandos digitados pelo host no chat, por palavra-chave (não é uma IA de
-///    verdade — é um sistema simples de perguntas e respostas combinadas).
+/// Qualquer jogador pode perguntar digitando "/verity <pergunta>" no chat.
 /// </summary>
 internal static class Verity
 {
     public static bool Ativo;
     private const string Prefixo = "/verity";
 
-    private static float _proximaSabotagemEm;   // evita avisar em rajada por causa do "amount"
-    private static readonly List<(float hora, string pergunta)> _filaDeRespostas = new();
+    private static float _proximaSabotagemEm;
+    private static float _proximoLembreteDeTarefa;
+    private static readonly List<(float hora, string pergunta, string quemPerguntou)> _filaDeRespostas = new();
+    private static string _ultimaFalaLocal = "";
+
+    // ---------- caixinha local (só o host vê) ----------
+    private static string _caixaTexto = "";
+    private static float _caixaAte;
 
     public static void AplicarPatches(Harmony harmony)
     {
@@ -60,17 +62,75 @@ internal static class Verity
         catch (Exception e) { Plugin.Logger.LogWarning("Verity (patch chat): " + e.Message); }
     }
 
-    /// <summary>Chamado uma vez por frame pelo menu, para despachar respostas com um pequeno atraso.</summary>
+    /// <summary>Chamado uma vez por frame pelo menu (roda só no host).</summary>
     public static void Processar()
     {
-        if (_filaDeRespostas.Count == 0) return;
+        if (!Ativo) return;
+
         for (int i = _filaDeRespostas.Count - 1; i >= 0; i--)
         {
             if (Time.time < _filaDeRespostas[i].hora) continue;
-            var (_, pergunta) = _filaDeRespostas[i];
+            var (_, pergunta, quem) = _filaDeRespostas[i];
             _filaDeRespostas.RemoveAt(i);
-            Responder(pergunta);
+            Responder(pergunta, quem);
         }
+
+        try { LembrarTarefaSeNecessario(); }
+        catch (Exception e) { Plugin.Logger.LogWarning("Verity (lembrete de tarefa): " + e.Message); }
+    }
+
+    /// <summary>Desenha o ícone do Verity seguindo o host, e a caixinha de avisos. Só na SUA tela.</summary>
+    public static void Desenhar(float larguraTela, float alturaTela)
+    {
+        if (!Ativo) return;
+        try { DesenharIcone(); } catch { }
+        try { DesenharCaixa(larguraTela, alturaTela); } catch { }
+    }
+
+    private static void DesenharIcone()
+    {
+        var eu = PlayerControl.LocalPlayer;
+        var cam = Camera.main;
+        if (eu == null || cam == null) return;
+
+        Vector3 posMundo = eu.GetTruePosition() + new Vector2(0f, 0.9f);
+        Vector3 tela = cam.WorldToScreenPoint(posMundo);
+        if (tela.z <= 0f) return;
+
+        float s = Mathf.Max(0.75f, Screen.height / 1080f);
+        float x = tela.x / s - 14f;
+        float y = (Screen.height - tela.y) / s - 14f;
+
+        var antes = GUI.color;
+        GUI.color = new Color(1f, 0.85f, 0.1f, 0.95f);
+        GUI.DrawTexture(new Rect(x, y, 28f, 28f), Texture2D.whiteTexture);
+        GUI.color = new Color(0.15f, 0.1f, 0f, 1f);
+        GUI.Label(new Rect(x, y - 2f, 28f, 20f), "V");
+        GUI.color = antes;
+    }
+
+    private static void DesenharCaixa(float larguraTela, float alturaTela)
+    {
+        if (Time.time >= _caixaAte || string.IsNullOrEmpty(_caixaTexto)) return;
+
+        float largura = 420f;
+        float altura = 70f;
+        var r = new Rect((larguraTela - largura) / 2f, alturaTela - altura - 90f, largura, altura);
+
+        var antes = GUI.color;
+        GUI.color = new Color(0.07f, 0.08f, 0.13f, 0.92f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = new Color(1f, 0.85f, 0.1f, 1f);
+        GUI.DrawTexture(new Rect(r.x, r.y, 6f, r.height), Texture2D.whiteTexture);   // tarja amarela na lateral
+        GUI.color = Color.white;
+        GUI.Label(new Rect(r.x + 18f, r.y + 8f, r.width - 30f, r.height - 16f), _caixaTexto);
+        GUI.color = antes;
+    }
+
+    private static void MostrarNaCaixa(string texto)
+    {
+        _caixaTexto = "🟡 Verity: " + texto;
+        _caixaAte = Time.time + 7f;
     }
 
     // ---------- sabotagem (experimental) ----------
@@ -86,22 +146,42 @@ internal static class Verity
 
             string msg = systemType switch
             {
-                SystemTypes.Electrical => "💡 Verity: a luz foi sabotada!",
-                SystemTypes.LifeSupp => "🫁 Verity: o oxigênio foi sabotado! Corram para resolver!",
-                SystemTypes.Reactor => "☢️ Verity: o reator foi sabotado!",
-                SystemTypes.HeliSabotage => "🚁 Verity: sabotagem ativada!",
-                SystemTypes.Comms => "📡 Verity: as comunicações foram sabotadas!",
+                SystemTypes.Electrical => "a luz foi sabotada!",
+                SystemTypes.LifeSupp => "o oxigênio foi sabotado! Corram para resolver!",
+                SystemTypes.Reactor => "o reator foi sabotado!",
+                SystemTypes.HeliSabotage => "sabotagem ativada!",
+                SystemTypes.Comms => "as comunicações foram sabotadas!",
                 _ => null
             };
             if (msg == null) return;
 
-            _proximaSabotagemEm = Time.time + 3f;   // evita repetir várias vezes pelo mesmo evento
-            PlayerControl.LocalPlayer.RpcSendChat(msg + " (mensagem automática do mod, não é o host falando)");
+            _proximaSabotagemEm = Time.time + 3f;
+            PlayerControl.LocalPlayer.RpcSendChat("👽 Verity: " + msg + " (mensagem automática do mod, não é o host falando)");
+            MostrarNaCaixa(msg);
+            Falar("Verity: " + msg);
         }
         catch (Exception e) { Plugin.Logger.LogWarning("Verity (sabotagem): " + e.Message); }
     }
 
-    // ---------- comandos de chat ----------
+    /// <summary>A cada ~45s, lembra o HOST (só para ele, não vai no chat) de quantas tarefas faltam.</summary>
+    private static void LembrarTarefaSeNecessario()
+    {
+        if (Time.time < _proximoLembreteDeTarefa) return;
+        _proximoLembreteDeTarefa = Time.time + 45f;
+
+        var eu = PlayerControl.LocalPlayer;
+        if (eu == null || eu.myTasks == null) return;
+
+        int faltam = 0;
+        foreach (var t in eu.myTasks) if (t != null && !t.IsComplete) faltam++;
+        if (faltam <= 0) return;
+
+        string txt = "você ainda tem " + faltam + (faltam == 1 ? " tarefa pendente." : " tarefas pendentes.");
+        MostrarNaCaixa(txt);
+        Falar("Verity: " + txt);
+    }
+
+    // ---------- comandos de chat (qualquer jogador pode perguntar) ----------
 
     private static void PosfixoChat(PlayerControl __instance, string chatText)
     {
@@ -109,58 +189,81 @@ internal static class Verity
         {
             if (!Ativo || string.IsNullOrWhiteSpace(chatText)) return;
             var cliente = AmongUsClient.Instance;
-            if (cliente == null || !cliente.AmHost) return;
-            if (__instance == null || __instance != PlayerControl.LocalPlayer) return;   // só reage ao que O HOST digita
+            if (cliente == null || !cliente.AmHost) return;   // só o host processa a resposta (ele é quem roda o mod)
+            if (__instance == null) return;
             if (!chatText.TrimStart().StartsWith(Prefixo, StringComparison.OrdinalIgnoreCase)) return;
 
             string pergunta = chatText.Trim().Substring(Prefixo.Length).Trim();
-            _filaDeRespostas.Add((Time.time + 1.2f, pergunta));   // pequeno atraso, pra parecer que "pensou"
+            string quem = __instance.Data != null ? __instance.Data.PlayerName : "Alguém";
+            _filaDeRespostas.Add((Time.time + 1.2f, pergunta, quem));
         }
         catch (Exception e) { Plugin.Logger.LogWarning("Verity (comando): " + e.Message); }
     }
 
-    private static void Responder(string pergunta)
+    private static void Responder(string pergunta, string quemPerguntou)
     {
         string p = (pergunta ?? "").ToLowerInvariant();
         string resposta;
 
-        if (p.Contains("ajuda") || p.Length == 0)
-        {
-            resposta = "comandos: 'dica impostor', 'sabotagem', 'tarefa' ou 'oi'.";
-        }
+        if (p.Length == 0 || p.Contains("ajuda") || p.Contains("comandos"))
+            resposta = "comandos: 'dica impostor', 'sabotagem', 'tarefa', 'vivos', 'piada' ou 'oi'.";
         else if (p.Contains("impostor") || p.Contains("dica"))
-        {
             resposta = GerarDicaDeImpostor();
-        }
         else if (p.Contains("sabot"))
-        {
             resposta = "fique de olho em luz, oxigênio e reator — eu aviso assim que alguém sabotar algo.";
-        }
         else if (p.Contains("tarefa") || p.Contains("task"))
-        {
-            resposta = "eu não consigo ver as tarefas de todo mundo, só sei avisar sabotagens por enquanto.";
-        }
+            resposta = "eu só sei dizer QUANTAS tarefas faltam para o host, ainda não sei o nome de cada uma.";
+        else if (p.Contains("vivos") || p.Contains("quantos"))
+            resposta = ContarVivos();
+        else if (p.Contains("piada") || p.Contains("engra"))
+            resposta = PiadaAleatoria();
         else if (p.Contains("oi") || p.Contains("ola") || p.Contains("olá"))
-        {
             resposta = "oi! manda '/verity ajuda' para ver o que eu sei responder.";
-        }
         else
-        {
             resposta = "não entendi a pergunta. Manda '/verity ajuda' para ver as opções.";
-        }
 
-        string msg = "🤖 Pergunta do host: \"" + pergunta + "\" | Resposta do Verity: " + resposta +
+        string msg = "🤖 " + quemPerguntou + " perguntou: \"" + pergunta + "\" | Verity responde: " + resposta +
                      " (mensagem automática do mod, não é o host falando)";
         if (msg.Length > 250) msg = msg.Substring(0, 247) + "...";
 
-        try { PlayerControl.LocalPlayer.RpcSendChat(msg); }
-        catch (Exception e) { Plugin.Logger.LogWarning("Verity (responder): " + e.Message); }
+        try { PlayerControl.LocalPlayer.RpcSendChat(msg); } catch (Exception e) { Plugin.Logger.LogWarning("Verity (responder): " + e.Message); }
+        MostrarNaCaixa(quemPerguntou + " perguntou \"" + pergunta + "\" — " + resposta);
+        Falar(resposta);
+    }
+
+    private static string ContarVivos()
+    {
+        try
+        {
+            var gd = GameData.Instance;
+            if (gd == null || gd.AllPlayers == null) return "não consigo ver os jogadores agora.";
+            int vivos = 0, total = 0;
+            for (int i = 0; i < gd.AllPlayers.Count; i++)
+            {
+                var info = gd.AllPlayers[i];
+                if (info == null || info.Disconnected) continue;
+                total++;
+                if (!info.IsDead) vivos++;
+            }
+            return vivos + " de " + total + " jogadores ainda estão vivos.";
+        }
+        catch { return "não consegui contar agora."; }
+    }
+
+    private static string PiadaAleatoria()
+    {
+        string[] piadas =
+        {
+            "por que o tripulante não entra na internet? Porque tem medo de vírus!",
+            "o que o impostor disse pro duto? Nos vemos por aí!",
+            "eu ia contar uma piada sobre sabotagem, mas desliguei as luzes antes do final.",
+        };
+        return piadas[UnityEngine.Random.Range(0, piadas.Length)];
     }
 
     /// <summary>
-    /// "Dica do impostor": usa os dados reais da partida que o host já enxerga por trás das
-    /// câmeras (quem tem o papel de impostor), mas devolve uma frase vaga, pensada para soar
-    /// como pista e não entregar o nome direto.
+    /// O alvo escolhido é sempre um impostor de verdade (o host enxerga esse dado por trás das
+    /// câmeras). Mas a dica NUNCA fala o nome — só características, para não entregar fácil.
     /// </summary>
     private static string GerarDicaDeImpostor()
     {
@@ -169,22 +272,26 @@ internal static class Verity
             var gd = GameData.Instance;
             if (gd == null || gd.AllPlayers == null) return "não consigo ver os papéis agora.";
 
-            var impostoresVivos = new List<string>();
+            var impostoresVivos = new List<NetworkedPlayerInfo>();
             for (int i = 0; i < gd.AllPlayers.Count; i++)
             {
                 var info = gd.AllPlayers[i];
                 if (info == null || info.IsDead || info.Disconnected) continue;
-                if (info.Role != null && info.Role.IsImpostor) impostoresVivos.Add(info.PlayerName);
+                if (info.Role != null && info.Role.IsImpostor) impostoresVivos.Add(info);
             }
             if (impostoresVivos.Count == 0) return "não encontrei nenhum impostor vivo.";
 
-            string alvo = impostoresVivos[UnityEngine.Random.Range(0, impostoresVivos.Count)];
+            var alvo = impostoresVivos[UnityEngine.Random.Range(0, impostoresVivos.Count)];
+            string cor = "desconhecida";
+            try { cor = Palette.GetColorName(alvo.DefaultOutfit.ColorId); }
+            catch { }
+
             string[] frases =
             {
-                alvo + " andou a partida toda perto de alguém, sem fazer nada suspeito... ou será que sim?",
-                "fiquem de olho em " + alvo + " na próxima tarefa em grupo.",
-                alvo + " evitou ficar sozinho em salas com câmera.",
-                "alguém viu " + alvo + " saindo de um duto, ou foi impressão minha?",
+                "um dos impostores usa a cor " + cor + ". Fiquem de olho em quem anda sozinho.",
+                "alguém da cor " + cor + " evitou ficar perto de câmeras a partida toda.",
+                "o jogador de cor " + cor + " pode não ser tão inocente quanto parece.",
+                "preste atenção em quem anda perto de dutos — talvez alguém de cor " + cor + "...",
             };
             return frases[UnityEngine.Random.Range(0, frases.Length)];
         }
@@ -193,5 +300,15 @@ internal static class Verity
             Plugin.Logger.LogWarning("Verity (dica): " + e.Message);
             return "deu um erro aqui, tenta de novo.";
         }
+    }
+
+    // ---------- voz (TTS), só no seu computador, só no Windows ----------
+
+    private static void Falar(string texto)
+    {
+        if (texto == _ultimaFalaLocal) return;
+        _ultimaFalaLocal = texto;
+        try { VerityVoz.Falar(texto); }
+        catch (Exception e) { Plugin.Logger.LogWarning("Verity (voz): " + e.Message); }
     }
 }

@@ -366,6 +366,8 @@ internal static class PainelPrestigio
                 case 2: DesenharLobby(larguraTela, alturaTela); break;
                 case 3: DesenharPartida(larguraTela, alturaTela); break;
             }
+
+            try { Verity.Desenhar(larguraTela, alturaTela); } catch (Exception e) { Erro("VerityDesenho", e); }
         }
         catch (Exception e) { Erro("Contexto" + _contexto, e); }
     }
