@@ -34,16 +34,20 @@ public class PrestigioMenuUI : MonoBehaviour
 internal static class PainelPrestigio
 {
     // ---------- cores ----------
-    private static readonly Color Dourado = new Color(1f, 0.82f, 0.25f, 1f);
-    private static readonly Color DouradoSuave = new Color(1f, 0.82f, 0.25f, 0.40f);
-    private static readonly Color FundoPainel = new Color(0.07f, 0.08f, 0.13f, 0.96f);
-    private static readonly Color FundoCard = new Color(0.13f, 0.15f, 0.23f, 1f);
-    private static readonly Color Sombra = new Color(0f, 0f, 0f, 0.35f);
+    // Paleta "estilo Among Us" (contorno preto grosso, cores de jogo, nada de painel genérico)
+    private static readonly Color Dourado = new Color(0.97f, 0.78f, 0.12f, 1f);
+    private static readonly Color DouradoSuave = new Color(0.97f, 0.78f, 0.12f, 0.40f);
+    private static readonly Color FundoPainel = new Color(0.08f, 0.09f, 0.12f, 0.97f);
+    private static readonly Color FundoCard = new Color(0.17f, 0.18f, 0.22f, 1f);
+    private static readonly Color Sombra = new Color(0f, 0f, 0f, 0.4f);
     private static readonly Color CinzaTrilho = new Color(0.32f, 0.35f, 0.45f, 1f);
-    private static readonly Color Verde = new Color(0.20f, 0.80f, 0.40f, 1f);
-    private static readonly Color TextoEscuro = new Color(0.20f, 0.14f, 0.0f, 1f);
-    private static readonly Color TextoBranco = new Color(1f, 1f, 1f, 1f);
-    private static readonly Color TextoCinza = new Color(0.78f, 0.82f, 0.95f, 1f);
+    private static readonly Color Verde = new Color(0.30f, 0.83f, 0.46f, 1f);
+    private static readonly Color Vermelho = new Color(0.86f, 0.15f, 0.18f, 1f);
+    private static readonly Color Ciano = new Color(0.36f, 0.86f, 0.94f, 1f);
+    private static readonly Color Contorno = new Color(0.07f, 0.07f, 0.08f, 1f);   // contorno preto do jogo
+    private static readonly Color TextoEscuro = new Color(0.08f, 0.06f, 0.0f, 1f);
+    private static readonly Color TextoBranco = new Color(0.96f, 0.97f, 1.00f, 1f);
+    private static readonly Color TextoCinza = new Color(0.68f, 0.71f, 0.76f, 1f);
 
     // ---------- estado ----------
     private static bool _aberto;           // painel de mods
@@ -222,6 +226,44 @@ internal static class PainelPrestigio
         finally { GUI.color = antes; }
     }
 
+    /// <summary>Um "feijãozinho" na cor do jogador (corpo + cabeça + viseira), em vez de um quadrado liso.</summary>
+    private static void DesenharFeijao(Rect r, Color cor)
+    {
+        // corpo (parte de baixo, mais largo)
+        RetanguloComContorno(new Rect(r.x, r.y + r.height * 0.32f, r.width, r.height * 0.68f), cor, r.width * 0.42f, 2f);
+        // cabeça (parte de cima, um pouco mais estreita)
+        float largCabeca = r.width * 0.86f;
+        RetanguloComContorno(new Rect(r.x + (r.width - largCabeca) / 2f, r.y, largCabeca, r.height * 0.52f), cor, largCabeca * 0.46f, 2f);
+        // viseira
+        float vL = r.width * 0.62f, vA = r.height * 0.22f;
+        RetanguloComContorno(new Rect(r.x + r.width * 0.42f, r.y + r.height * 0.12f, vL, vA), new Color(0.65f, 0.85f, 0.95f, 1f), vA * 0.5f, 1.5f);
+    }
+
+    /// <summary>Retângulo "estilo jogo": contorno preto grosso por fora, cor de preenchimento por dentro.</summary>
+    private static void RetanguloComContorno(Rect r, Color cor, float raio, float espessura = 3f)
+    {
+        Retangulo(r, Contorno, raio);
+        var interno = new Rect(r.x + espessura, r.y + espessura, r.width - espessura * 2f, r.height - espessura * 2f);
+        Retangulo(interno, cor, Mathf.Max(2f, raio - espessura));
+    }
+
+    /// <summary>Faixa diagonal clara em cima do botão, como os botões do próprio jogo.</summary>
+    private static void FaixaDiagonal(Rect r)
+    {
+        if (!_fundoOk) return;
+        var matrizAntes = GUI.matrix;
+        try
+        {
+            GUIUtility.RotateAroundPivot(-16f, new Vector2(r.x + r.width * 0.32f, r.y + r.height * 0.5f));
+            var antes = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, 0.22f);
+            GUI.DrawTexture(new Rect(r.x - r.width * 0.08f, r.y - 2f, r.width * 0.32f, r.height + 4f), Texture2D.whiteTexture);
+            GUI.color = antes;
+        }
+        catch (Exception e) { Erro("FaixaDiagonal", e); }
+        finally { GUI.matrix = matrizAntes; }
+    }
+
     /// <summary>Desenha uma imagem esticada para caber no retângulo. Retorna false se não deu.</summary>
     private static bool Imagem(Texture2D tex, Rect r)
     {
@@ -305,7 +347,8 @@ internal static class PainelPrestigio
     /// <summary>Botão de texto dourado (plano B quando a imagem não carrega).</summary>
     private static bool BotaoTexto(Rect r, string texto)
     {
-        Retangulo(r, Dourado, 14f);
+        RetanguloComContorno(r, Dourado, 14f);
+        FaixaDiagonal(r);
         EtiquetaEscura(r, texto);
         return Clique(r);
     }
@@ -313,10 +356,10 @@ internal static class PainelPrestigio
     /// <summary>Interruptor liga/desliga. Retorna o novo estado.</summary>
     private static bool Interruptor(Rect r, bool ligado, bool ativo)
     {
-        Retangulo(r, ligado ? Verde : CinzaTrilho, r.height / 2f);
-        float d = r.height - 8f;
-        float x = ligado ? r.xMax - d - 4f : r.x + 4f;
-        Retangulo(new Rect(x, r.y + 4f, d, d), Color.white, d / 2f);
+        RetanguloComContorno(r, ligado ? Verde : CinzaTrilho, r.height / 2f, 2.5f);
+        float d = r.height - 10f;
+        float x = ligado ? r.xMax - d - 5f : r.x + 5f;
+        RetanguloComContorno(new Rect(x, r.y + 5f, d, d), Color.white, d / 2f, 2f);
         if (ativo && Clique(r)) return !ligado;
         return ligado;
     }
@@ -324,7 +367,7 @@ internal static class PainelPrestigio
     private static void FundoDoPainel(Rect r, string titulo, string subtitulo)
     {
         Retangulo(new Rect(r.x + 5f, r.y + 7f, r.width, r.height), Sombra, 20f);
-        Retangulo(r, FundoPainel, 20f);
+        RetanguloComContorno(r, FundoPainel, 20f, 3f);
         Titulo(new Rect(r.x + 20f, r.y + 10f, r.width - 40f, 34f), titulo);
         if (!string.IsNullOrEmpty(subtitulo))
             Pequeno(new Rect(r.x + 20f, r.y + 40f, r.width - 40f, 22f), subtitulo);
@@ -524,9 +567,9 @@ internal static class PainelPrestigio
             if (p == null || p.Disconnected) continue;
 
             var card = new Rect(painel.x + 14f, y, painel.width - 28f, linha - 8f);
-            Retangulo(card, FundoCard, 14f);
+            RetanguloComContorno(card, FundoCard, 14f, 2.5f);
 
-            // Quadradinho com a cor do jogador
+            // "Feijão" na cor do jogador, em vez de um quadradinho liso
             Color cor = Color.gray;
             try
             {
@@ -534,7 +577,7 @@ internal static class PainelPrestigio
                 if (idx >= 0 && idx < Palette.PlayerColors.Length) cor = Palette.PlayerColors[idx];
             }
             catch { }
-            Retangulo(new Rect(card.x + 10f, card.y + 10f, 36f, 36f), cor, 10f);
+            DesenharFeijao(new Rect(card.x + 12f, card.y + 6f, 26f, 40f), cor);
 
             string nome = string.IsNullOrEmpty(p.PlayerName) ? "?" : p.PlayerName;
             bool euMesmo = PlayerControl.LocalPlayer != null && p.PlayerId == PlayerControl.LocalPlayer.PlayerId;
