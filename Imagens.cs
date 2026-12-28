@@ -18,6 +18,8 @@ internal static class Imagens
     public static Texture2D BotaoMods;
     public static Texture2D IconeDoe;
     public static Texture2D IconeMeta;
+    public static Texture2D IconeAlienigena;
+    public static Texture2D IconeVerity;
     public static Texture2D RedondoGrande;
     public static Texture2D RedondoPequeno;
 
@@ -32,6 +34,8 @@ internal static class Imagens
     {
         if (nome == "doe") return IconeDoe;
         if (nome == "meta") return IconeMeta;
+        if (nome == "alienigena") return IconeAlienigena;
+        if (nome == "verity") return IconeVerity;
         return null;
     }
 
@@ -43,6 +47,10 @@ internal static class Imagens
         IconeDoe = Montar("icone_doe", out EstadoIcone);
         string eMeta;
         IconeMeta = Montar("icone_meta", out eMeta);
+        string eAlien;
+        IconeAlienigena = Montar("icone_alienigena", out eAlien);
+        string eVerity;
+        IconeVerity = Montar("icone_verity", out eVerity);
         string e1, e2;
         RedondoGrande = Montar("round_big", out e1);
         RedondoPequeno = Montar("round_small", out e2);
