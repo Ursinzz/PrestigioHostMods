@@ -30,6 +30,8 @@ internal static class GerenciadorPrestigio
         Registrar(config, new ModoAlienigena());
 
         Registrar(config, new ModVerity());
+
+        Registrar(config, new ModVisaoX());
     }
 
     private static void Registrar(ConfigFile config, IMod mod)

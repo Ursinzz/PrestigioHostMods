@@ -157,6 +157,8 @@ internal static class PainelPrestigio
             _perfilAberto = false;
             _aberto = false;
             _configAberto = false;
+            _mapaXAberto = false;
+            if (contexto == 3) VisaoX.ReiniciarLimites();
         }
 
         try { AcaoExpulsar.Processar(); } catch (Exception e) { Erro("Expulsar", e); }
@@ -224,6 +226,18 @@ internal static class PainelPrestigio
             try { GUI.Box(r, ""); } catch { }
         }
         finally { GUI.color = antes; }
+    }
+
+    /// <summary>Moldura "estilo jogo" atrás de um botão com imagem: placa escura, contorno preto
+    /// grosso, um friso colorido (dourado/ciano) e a faixa brilhosa diagonal por cima.</summary>
+    private static void MolduraDeBotao(Rect areaDaImagem, Color corDoFriso, float margem = 9f)
+    {
+        var r = new Rect(areaDaImagem.x - margem, areaDaImagem.y - margem,
+                          areaDaImagem.width + margem * 2f, areaDaImagem.height + margem * 2f);
+        Retangulo(r, Contorno, 18f);
+        Retangulo(new Rect(r.x + 3f, r.y + 3f, r.width - 6f, r.height - 6f), corDoFriso, 16f);
+        Retangulo(new Rect(r.x + 7f, r.y + 7f, r.width - 14f, r.height - 14f), FundoCard, 13f);
+        FaixaDiagonal(r);
     }
 
     /// <summary>Um "feijãozinho" na cor do jogador (corpo + cabeça + viseira), em vez de um quadrado liso.</summary>
@@ -488,9 +502,52 @@ internal static class PainelPrestigio
         }
     }
 
+    private static bool _mapaXAberto;
+
     private static void DesenharPartida(float larguraTela, float alturaTela)
     {
         DesenharSocial(larguraTela, alturaTela, true);
+
+        var cliente = AmongUsClient.Instance;
+        bool souHostAgora = cliente != null && cliente.AmHost;
+        if (souHostAgora && VisaoX.Ativo)
+        {
+            try { DesenharMapaX(larguraTela, alturaTela); }
+            catch (Exception e) { Erro("MapaX", e); }
+        }
+    }
+
+    private static void DesenharMapaX(float larguraTela, float alturaTela)
+    {
+        var rBotao = new Rect(20f, 420f, 150f, 46f);
+        bool clicou = BotaoTexto(rBotao, _mapaXAberto ? "FECHAR MAPA-X" : "MAPA-X");
+        if (clicou) _mapaXAberto = !_mapaXAberto;
+        if (!_mapaXAberto) return;
+
+        float ladoRadar = 320f;
+        var painel = new Rect(20f, rBotao.yMax + 10f, ladoRadar + 28f, ladoRadar + 86f);
+        FundoDoPainel(painel, "Mapa-X", "Radar próprio — não é o mapa oficial do jogo");
+
+        var radar = new Rect(painel.x + 14f, painel.y + 76f, ladoRadar, ladoRadar);
+        RetanguloComContorno(radar, new Color(0.10f, 0.11f, 0.15f, 1f), 10f, 3f);
+
+        var pontos = VisaoX.ColetarPontos();
+        foreach (var pt in pontos)
+        {
+            float px = radar.x + pt.PosicaoRelativa.x * radar.width;
+            float py = radar.y + (1f - pt.PosicaoRelativa.y) * radar.height;   // eixo Y do jogo é invertido na tela
+            float tam = pt.Vivo ? 16f : 11f;
+            var rPonto = new Rect(px - tam / 2f, py - tam / 2f, tam, tam);
+
+            if (pt.Vivo) RetanguloComContorno(rPonto, pt.Cor, tam / 2f, 1.5f);
+            else
+            {
+                var antes = GUI.color;
+                GUI.color = new Color(pt.Cor.r, pt.Cor.g, pt.Cor.b, 0.45f);
+                GUI.DrawTexture(rPonto, Texture2D.whiteTexture);
+                GUI.color = antes;
+            }
+        }
     }
 
     // ---------- botão Social + painel de perfis ----------
@@ -504,6 +561,7 @@ internal static class PainelPrestigio
         try
         {
             var area = new Rect(x, y, tam, tam);
+            MolduraDeBotao(area, Ciano);
             bool clicou = Imagem(Imagens.Social, Caber(Imagens.Social, area)) ? Clique(area) : BotaoTexto(area, "Social");
             if (clicou) _perfilAberto = !_perfilAberto;
         }
@@ -611,6 +669,7 @@ internal static class PainelPrestigio
         float ba = tex != null ? bl * tex.height / tex.width : 46f;
         var rBotao = new Rect(bx, by, bl, ba);
 
+        if (tex != null) MolduraDeBotao(rBotao, Dourado);
         bool clicou = Imagem(tex, rBotao) ? Clique(rBotao) : BotaoTexto(rBotao, _aberto ? "FECHAR" : "MODS");
         if (clicou) _aberto = !_aberto;
 
